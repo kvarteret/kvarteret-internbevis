@@ -5,14 +5,7 @@ import { useTranslation } from "react-i18next"
 import { Pressable, RefreshControl, ScrollView, View } from "react-native"
 import type { ShiftNotice } from "@/features/shifts/domain/shiftNotice"
 import type { FreePlace } from "@/features/shifts/domain/shiftsSchemas"
-import {
-    formatDayLabel,
-    formatTimeRange,
-    groupByDay,
-    nextOpenDays,
-    OPEN_DAYS_DEFAULT,
-    OPEN_DAYS_MAX,
-} from "@/features/shifts/domain/shiftsView"
+import { formatDayLabel, formatTimeRange, groupByDay } from "@/features/shifts/domain/shiftsView"
 import { ShiftActionBanner } from "@/features/shifts/ui/components/ShiftActionBanner"
 import {
     describeRefusal,
@@ -22,7 +15,6 @@ import {
 import { ShiftsStateMessage } from "@/features/shifts/ui/components/ShiftsStateMessage"
 import { useFreePlaces } from "@/features/shifts/vm/useShiftsQueries"
 import { useThemeRuntimeColors } from "@/shared/theme/use-theme-runtime-colors"
-import { Button } from "@/shared/ui/Button"
 import { Card } from "@/shared/ui/Card"
 import { Text } from "@/shared/ui/Text"
 
@@ -82,8 +74,7 @@ interface OpenShiftsListProps {
 export const OpenShiftsList = ({ notice = null }: OpenShiftsListProps): React.JSX.Element => {
     const { t, i18n } = useTranslation()
     const { textPrimary } = useThemeRuntimeColors()
-    const [days, setDays] = useState(OPEN_DAYS_DEFAULT)
-    const query = useFreePlaces(days)
+    const query = useFreePlaces()
     const [pulling, setPulling] = useState(false)
     const groups = useMemo(() => groupByDay(query.data ?? []), [query.data])
 
@@ -133,15 +124,6 @@ export const OpenShiftsList = ({ notice = null }: OpenShiftsListProps): React.JS
                     </View>
                 ))
             )}
-            {days < OPEN_DAYS_MAX && !query.isPending ? (
-                <Button
-                    variant="secondary"
-                    disabled={query.isFetching}
-                    onPress={() => setDays(nextOpenDays(days))}
-                >
-                    <Text>{t("shiftsShowMoreDates")}</Text>
-                </Button>
-            ) : null}
         </ScrollView>
     )
 }

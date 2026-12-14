@@ -1,13 +1,10 @@
 import {
     formatDayLabel,
     formatTimeRange,
-    freePlacesWindow,
     groupByDay,
     isLateAbsence,
     isShiftTabId,
     joinNames,
-    nextOpenDays,
-    OPEN_DAYS_MAX,
     osloDayKey,
     traineeSwitches,
     withTabCount,
@@ -37,15 +34,6 @@ describe("shiftsView", () => {
             ["2027-01-15", [1, 2]],
             ["2027-01-16", [3]],
         ])
-    })
-
-    it("asks for free places in windows up to the server's limit", () => {
-        expect(freePlacesWindow("2027-01-10", 14)).toEqual({
-            first: "2027-01-10",
-            last: "2027-01-23",
-        })
-        expect(nextOpenDays(56)).toBe(OPEN_DAYS_MAX)
-        expect(freePlacesWindow("2027-01-10", 100).last).toBe("2027-03-12")
     })
 
     it("knows its tabs and counts", () => {

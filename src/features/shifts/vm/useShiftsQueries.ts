@@ -1,9 +1,9 @@
-import { keepPreviousData, type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query"
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSession } from "@/app/providers/SessionProvider"
 import type { ShiftsRepository } from "@/features/shifts/data/shiftsRepository"
 import { isShiftsApiError } from "@/features/shifts/domain/shiftsError"
 import type { FreePlace } from "@/features/shifts/domain/shiftsSchemas"
-import { freePlacesWindow, osloDayKey } from "@/features/shifts/domain/shiftsView"
+import { osloDayKey } from "@/features/shifts/domain/shiftsView"
 import { buildWishCalendarView, type WishCalendarView } from "@/features/shifts/domain/wishCalendar"
 import { useShiftsRepository } from "@/features/shifts/vm/useShiftsRepository"
 
@@ -12,8 +12,7 @@ export const shiftsKeys = {
     all: (userId: number | undefined) => ["shifts", userId] as const,
     groups: (userId: number | undefined) => [...shiftsKeys.all(userId), "groups"] as const,
     mine: (userId: number | undefined) => [...shiftsKeys.all(userId), "mine"] as const,
-    open: (userId: number | undefined, days: number) =>
-        [...shiftsKeys.all(userId), "open", days] as const,
+    open: (userId: number | undefined) => [...shiftsKeys.all(userId), "open"] as const,
     check: (userId: number | undefined, placeId: number) =>
         [...shiftsKeys.all(userId), "check", placeId] as const,
     wishMonth: (userId: number | undefined, month: string) =>
@@ -55,16 +54,11 @@ export const usePlacements = () => {
     })
 }
 
-export const useFreePlaces = (days: number) => {
+export const useFreePlaces = () => {
     const { userId, enabled, repository } = useShiftsQueryBase()
     return useQuery({
-        queryKey: shiftsKeys.open(userId, days),
-        queryFn: () => {
-            const { first, last } = freePlacesWindow(osloDayKey(new Date()), days)
-            return repository.listFreePlaces(first, last)
-        },
-        // Widening the window keeps the shown list until the longer one arrives.
-        placeholderData: keepPreviousData,
+        queryKey: shiftsKeys.open(userId),
+        queryFn: () => repository.listFreePlaces(),
         enabled,
         staleTime: 15_000,
         retry: retryOnlyTransient,
@@ -133,7 +127,7 @@ export const useCachedFreePlace = (placeId: number): FreePlace | null => {
     const { user } = useSession()
     const queryClient = useQueryClient()
     const lists = queryClient.getQueriesData<FreePlace[]>({
-        queryKey: [...shiftsKeys.all(user?.id), "open"],
+        queryKey: shiftsKeys.open(user?.id),
     })
     for (const [, places] of lists) {
         const place = places?.find(item => item.place_id === placeId)

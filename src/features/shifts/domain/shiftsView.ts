@@ -62,19 +62,6 @@ export const groupByDay = <T extends { starts_at: string }>(items: readonly T[])
     return groups
 }
 
-// Free places are asked for in windows: two weeks first, more on request, at most the
-// server's 62 days.
-export const OPEN_DAYS_DEFAULT = 14
-export const OPEN_DAYS_MAX = 62
-
-export const nextOpenDays = (days: number): number =>
-    Math.min(OPEN_DAYS_MAX, days + OPEN_DAYS_DEFAULT)
-
-export const freePlacesWindow = (today: string, days: number): { first: string; last: string } => ({
-    first: today,
-    last: addDays(today, Math.min(days, OPEN_DAYS_MAX) - 1),
-})
-
 // Shifts still to come, own placements first by start.
 export const isUpcoming = (item: { ends_at: string }, now: Date): boolean =>
     Date.parse(item.ends_at) > now.getTime()
