@@ -52,6 +52,9 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
 - Decision: the tabs are Ønsker, Mine, Ledige, and the screen opens on Ønsker.
   Rationale: the wishes are what the leaders plan from and where volunteers spend most of their time; own shifts are checked now and then. After taking or asking for a place the app still goes to Mine or Ledige.
   Date/Author: 2026-12-07.
+- Decision: Ledige asks for every free place from today on, with no day window and no «Vis flere datoer».
+  Rationale: free places exist only in published weeks, which already bound the list. The earlier 14-day steps up to 62 days followed a cap Personal no longer has; Kvarteret plans by semester, not by a day count. An older Personal answers with its two-week default.
+  Date/Author: 2026-12-14.
 
 
 ## Outcomes & Retrospective
@@ -67,7 +70,7 @@ Personal's routes for one volunteer are under `{EXPO_PUBLIC_INTERNKORT_BASE_URL}
 
     GET  /groups                          the volunteer's bars
     GET  /placements                      their own placements
-    GET  /free-places?first&last          free places, with action take|request and requested
+    GET  /free-places                     free places from today on, with action take|request and requested
     GET  /places/{id}/check               what taking a place would give
     POST /places/{id}/placement           take a place
     POST|DELETE /placements/{id}/absence  report or withdraw absence (optional message)

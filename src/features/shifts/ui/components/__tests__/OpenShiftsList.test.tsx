@@ -4,10 +4,8 @@ jest.mock("@/shared/theme/use-theme-runtime-colors", () => ({
 const mockPush = jest.fn()
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }))
 const mockPlaces = { value: [] as unknown[] }
-const mockDays: number[] = []
 jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
-    useFreePlaces: (days: number) => {
-        mockDays.push(days)
+    useFreePlaces: () => {
         return {
             isPending: false,
             isError: false,
@@ -41,7 +39,6 @@ const place = (overrides: Record<string, unknown> = {}) => ({
 describe("OpenShiftsList", () => {
     beforeEach(() => {
         mockPush.mockClear()
-        mockDays.length = 0
     })
 
     it("says what the person can do with each place", () => {
@@ -86,9 +83,6 @@ describe("OpenShiftsList", () => {
         expect(screen.getByText("Kveldsskift")).toBeTruthy()
         expect(screen.queryByText("Dagskift")).toBeNull()
         expect(screen.queryByText("Annen bar")).toBeNull()
-        expect(screen.queryByText("Vis flere datoer")).toBeNull()
-        // The day is far ahead, so the longest window is asked for.
-        expect(mockDays[mockDays.length - 1]).toBe(62)
 
         fireEvent.press(screen.getByText("Vis alle"))
         expect(onShowAll).toHaveBeenCalled()
@@ -110,11 +104,10 @@ describe("OpenShiftsList", () => {
         })
     })
 
-    it("asks for more days, up to the server's limit", () => {
+    it("shows every free place it gets, with no button for more dates", () => {
         mockPlaces.value = []
         render(<OpenShiftsList />)
         expect(screen.getByText("Ingen ledige skift akkurat nå.")).toBeTruthy()
-        fireEvent.press(screen.getByText("Vis flere datoer"))
-        expect(mockDays.at(-1)).toBe(28)
+        expect(screen.queryByText("Vis flere datoer")).toBeNull()
     })
 })

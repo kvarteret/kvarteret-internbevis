@@ -23,9 +23,8 @@ export const createShiftsRepository = (session: ShiftsSessionAccess) => {
     return {
         listGroups: () => request({ path: "/groups", schema: shiftGroupsSchema }),
         listPlacements: () => request({ path: "/placements", schema: ownPlacementsSchema }),
-        // Days are "YYYY-MM-DD"; the server allows at most 62 days.
-        listFreePlaces: (first: string, last: string) =>
-            request({ path: "/free-places", query: { first, last }, schema: freePlacesSchema }),
+        // Every free place from today on, in the published weeks; those already bound the list.
+        listFreePlaces: () => request({ path: "/free-places", schema: freePlacesSchema }),
         checkPlace: (placeId: number) =>
             request({ path: `/places/${placeId}/check`, schema: placeCheckSchema }),
         takePlace: (placeId: number) =>

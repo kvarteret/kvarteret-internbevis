@@ -10,10 +10,6 @@ import {
     formatDayLabel,
     formatTimeRange,
     groupByDay,
-    nextOpenDays,
-    OPEN_DAYS_DEFAULT,
-    OPEN_DAYS_MAX,
-    openDaysFor,
     osloDayKey,
 } from "@/features/shifts/domain/shiftsView"
 import { ShiftActionBanner } from "@/features/shifts/ui/components/ShiftActionBanner"
@@ -92,11 +88,7 @@ export const OpenShiftsList = ({
 }: OpenShiftsListProps): React.JSX.Element => {
     const { t, i18n } = useTranslation()
     const { textPrimary } = useThemeRuntimeColors()
-    const [chosenDays, setDays] = useState(OPEN_DAYS_DEFAULT)
-    const days = dayLink
-        ? Math.max(chosenDays, openDaysFor(osloDayKey(new Date()), dayLink.day))
-        : chosenDays
-    const query = useFreePlaces(days)
+    const query = useFreePlaces()
     const [pulling, setPulling] = useState(false)
     const groups = useMemo(() => {
         const places = query.data ?? []
@@ -173,17 +165,9 @@ export const OpenShiftsList = ({
                 ))
             )}
             {dayLink ? (
-                // Where "Vis flere datoer" usually is: the way on from the linked day.
+                // At the end of the linked day: the way on to every free place.
                 <Button variant="secondary" onPress={onShowAll}>
                     <Text>{t("shiftsShowAllOpen")}</Text>
-                </Button>
-            ) : days < OPEN_DAYS_MAX && !query.isPending ? (
-                <Button
-                    variant="secondary"
-                    disabled={query.isFetching}
-                    onPress={() => setDays(nextOpenDays(days))}
-                >
-                    <Text>{t("shiftsShowMoreDates")}</Text>
                 </Button>
             ) : null}
         </ScrollView>

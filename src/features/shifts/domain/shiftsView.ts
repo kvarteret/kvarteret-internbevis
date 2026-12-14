@@ -62,19 +62,6 @@ export const groupByDay = <T extends { starts_at: string }>(items: readonly T[])
     return groups
 }
 
-// Free places are asked for in windows: two weeks first, more on request, at most the
-// server's 62 days.
-export const OPEN_DAYS_DEFAULT = 14
-export const OPEN_DAYS_MAX = 62
-
-export const nextOpenDays = (days: number): number =>
-    Math.min(OPEN_DAYS_MAX, days + OPEN_DAYS_DEFAULT)
-
-export const freePlacesWindow = (today: string, days: number): { first: string; last: string } => ({
-    first: today,
-    last: addDays(today, Math.min(days, OPEN_DAYS_MAX) - 1),
-})
-
 // A leader's shared link to a bar's free places on one day.
 export interface DayLink {
     groupId: number
@@ -92,14 +79,6 @@ export const parseDayLink = (
     // Rejects dates that do not exist, such as 2026-02-30.
     if (addDays(day, 0) !== day) return null
     return { groupId: Number(bar), day }
-}
-
-// Days of free places to ask for so the list reaches the day, within the server's limit.
-export const openDaysFor = (today: string, day: string): number => {
-    const ahead = Math.round(
-        (Date.parse(`${day}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000,
-    )
-    return Math.min(OPEN_DAYS_MAX, Math.max(OPEN_DAYS_DEFAULT, ahead + 1))
 }
 
 // Shifts still to come, own placements first by start.

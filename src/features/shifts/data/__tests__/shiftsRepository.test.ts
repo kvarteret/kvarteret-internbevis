@@ -63,13 +63,10 @@ describe("shiftsRepository", () => {
     it("lists free places with the session token and ignores unknown fields", async () => {
         ;(global.fetch as jest.Mock).mockResolvedValue(response(200, [freePlace]))
 
-        const places = await createShiftsRepository(session).listFreePlaces(
-            "2027-01-11",
-            "2027-01-24",
-        )
+        const places = await createShiftsRepository(session).listFreePlaces()
 
         expect(global.fetch).toHaveBeenCalledWith(
-            `${BASE}/shifts/free-places?first=2027-01-11&last=2027-01-24`,
+            `${BASE}/shifts/free-places`,
             expect.objectContaining({
                 method: "GET",
                 headers: expect.objectContaining({ Authorization: "Bearer token-1" }),
@@ -87,7 +84,7 @@ describe("shiftsRepository", () => {
         ;(global.fetch as jest.Mock).mockResolvedValue(
             response(200, [{ ...freePlace, action: "swap" }]),
         )
-        const places = await createShiftsRepository(session).listFreePlaces("a", "b")
+        const places = await createShiftsRepository(session).listFreePlaces()
         expect(places[0].action).toBeNull()
     })
 
