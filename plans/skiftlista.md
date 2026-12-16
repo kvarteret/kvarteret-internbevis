@@ -34,7 +34,7 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
 ## Decision Log
 
 - Decision: call Personal with `fetch` and parse with Zod in `data/`, like `features/auth/data/authRepository.ts`, not with a client generated from Personal's `openapi.json`.
-  Rationale: `npm run api:check` in CI would compare a generated client with Personal's `develop` artifact, which has no Skiftlista routes until the Personal PRs are merged, so CI would stay red. The schemas follow `app/api/v1/mobile_shifts.py`.
+  Rationale: `npm run api:check` in CI would compare a generated client with Personal's `develop` artifact, which has no Skiftlista routes until the Personal PRs are merged, so CI would stay red. The schemas follow `app/api/v1/volunteer_shifts.py`.
   Date/Author: 2026-12-07.
 - Decision: no swap requests, course sign-up, quota or samfunnettjeneste progress.
   Rationale: none of these exist in Personal's current Skiftlista; course sign-up was taken out of Skiftlista on purpose.
@@ -64,7 +64,7 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
 
 ## Outcomes & Retrospective
 
-The app side is built and passes CI locally. Not yet tried against a running Personal.
+The app side is built and passes CI locally. Tried against a running Personal on 2026-12-14 (the API check, 108 checks) and on Android in Expo Go; an iPhone and the update on an installed app are left.
 
 
 ## Context and Orientation

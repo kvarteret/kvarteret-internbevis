@@ -16,7 +16,7 @@ import {
 import type { WishAnswerItem } from "@/features/shifts/domain/wishCalendar"
 
 // Personal's Skiftlista routes for one volunteer, under /api/v1/mobile-card/shifts
-// (kvarteret-personal app/api/v1/mobile_shifts.py). Every response is parsed here.
+// (kvarteret-personal app/api/v1/volunteer_shifts.py). Every response is parsed here.
 export const createShiftsRepository = (session: ShiftsSessionAccess) => {
     const request = createShiftsRequester(session)
 

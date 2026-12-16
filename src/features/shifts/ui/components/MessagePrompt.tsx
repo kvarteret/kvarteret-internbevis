@@ -2,6 +2,7 @@ import type React from "react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { View } from "react-native"
+import { SHIFT_MESSAGE_MAX_LENGTH } from "@/features/shifts/domain/shiftsMessage"
 import { Button } from "@/shared/ui/Button"
 import { Text } from "@/shared/ui/Text"
 import { TextField } from "@/shared/ui/TextField"
@@ -47,10 +48,13 @@ export const MessagePrompt = ({
                 value={message}
                 onChangeText={setMessage}
                 placeholder={t("shiftsMessagePlaceholder")}
-                maxLength={500}
+                maxLength={SHIFT_MESSAGE_MAX_LENGTH}
                 multiline
                 editable={!disabled}
             />
+            <Text className="self-end text-xs text-text-secondary">
+                {`${message.length} / ${SHIFT_MESSAGE_MAX_LENGTH}`}
+            </Text>
             <Button
                 variant={destructive ? "destructive" : "default"}
                 disabled={disabled}
