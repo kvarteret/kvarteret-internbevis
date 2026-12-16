@@ -63,6 +63,18 @@ describe("ShiftsScreen", () => {
         expect(screen.getByText("open-list:2026-12-08:Stjernesalen")).toBeTruthy()
     })
 
+    it("keeps the empty state for a day link to someone outside Skiftlista", () => {
+        mockGroups.value = []
+        render(<ShiftsScreen requestedTab="open" requestedBar="7" requestedDay="2026-12-08" />)
+        expect(screen.getByText("Ingen av barene dine bruker Skiftlista ennå.")).toBeTruthy()
+        expect(screen.queryByText(/open-list/)).toBeNull()
+    })
+
+    it("opens a day link to a bar the person is not in, with no bar name", () => {
+        render(<ShiftsScreen requestedTab="open" requestedBar="99" requestedDay="2026-12-08" />)
+        expect(screen.getByText("open-list:2026-12-08:undefined")).toBeTruthy()
+    })
+
     it("ignores a day link that is not valid", () => {
         render(<ShiftsScreen requestedTab="open" requestedBar="7" requestedDay="i morgen" />)
         expect(screen.getByText("open-list")).toBeTruthy()

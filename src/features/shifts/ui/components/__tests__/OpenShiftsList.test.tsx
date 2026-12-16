@@ -94,6 +94,12 @@ describe("OpenShiftsList", () => {
         expect(screen.getByText("Ingen ledige plasser den dagen nå.")).toBeTruthy()
     })
 
+    it("says the same for a day that has passed, since free places start from today", () => {
+        mockPlaces.value = [place()]
+        render(<OpenShiftsList dayLink={{ groupId: 7, day: "2020-01-01" }} />)
+        expect(screen.getByText("Ingen ledige plasser den dagen nå.")).toBeTruthy()
+    })
+
     it("opens the place", () => {
         mockPlaces.value = [place()]
         render(<OpenShiftsList />)
