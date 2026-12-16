@@ -18,7 +18,8 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
 - [x] (2026-12-07) Hooks in `vm/`: queries per list (`useShiftsQueries.ts`), one action runner with the volunteer's actions (`useShiftActions.ts`, `shiftActions.ts`), the wish month and saving answers.
 - [x] (2026-12-07) Screens on the new data: Mine with absence and qualifications, Ledige with take or ask, the place screen, and the wish calendar with three answers. Personal's codes become texts in `ui/components/ShiftsErrorText.ts`; all texts in `no` and `en`.
 - [x] (2026-12-07) Tests for data, domain, hooks and screens: 358 pass. `biome ci`, `tsc --noEmit`, `check:style-exceptions`, `lint:architecture` and `api:check` pass.
-- [ ] Tried against a local Personal.
+- [x] (2026-12-14) Tried against a local Personal built from the whole stack, with the dev seed: every route the app calls, parsed with the app's schemas, as a barista, a skiftleder and a board member, in Norwegian and English (108 checks, none failed). Tried on Android in Expo Go.
+- [ ] Left: an iPhone, and the update on an installed app, including the Skift tab appearing and disappearing while the app is open.
 
 
 ## Surprises & Discoveries
