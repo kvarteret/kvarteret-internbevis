@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 // Response schemas for Personal's Skiftlista routes under /api/v1/mobile-card/shifts
-// (kvarteret-personal app/api/v1/mobile_shifts.py). Zod's default strip behaviour drops
+// (kvarteret-personal app/api/v1/volunteer_shifts.py). Zod's default strip behaviour drops
 // fields this app version does not know, so additive backend changes never break parsing
 // (ADR-0001). Values that may grow on the server, such as place kinds and codes, are plain
 // strings; the UI shows a fallback for values it does not know.
