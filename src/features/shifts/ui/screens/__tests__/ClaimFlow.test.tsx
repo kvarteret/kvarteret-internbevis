@@ -130,9 +130,7 @@ describe("taking or asking for a place", () => {
         // Dropped after the render, so a link that starts the app is not lost to a navigator
         // that is not ready.
         await waitFor(() =>
-            await waitFor(() =>
             expect(mockSetParams).toHaveBeenCalledWith({ tab: undefined, notice: undefined }),
-        ),
         )
     })
 
