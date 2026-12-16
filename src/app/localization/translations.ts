@@ -122,7 +122,8 @@ export const translations = {
             shiftsMineEmpty: "Du har ingen skift ennå.",
             shiftPlaceTitle: "Skift",
             shiftsCancel: "Avbryt",
-            shiftsMessagePlaceholder: "Melding til lederne (valgfritt)",
+            shiftsMessagePlaceholder:
+                "Melding til lederne (valgfritt, du trenger ikke oppgi grunn)",
             shiftsWishScope: "Svaret gjelder",
             shiftsWishScopeAll: "Alle skift",
             shiftsWishPosition: "{{n}}. skift",
@@ -480,7 +481,8 @@ export const translations = {
             shiftsMineEmpty: "You have no shifts yet.",
             shiftPlaceTitle: "Shift",
             shiftsCancel: "Cancel",
-            shiftsMessagePlaceholder: "Message to the leaders (optional)",
+            shiftsMessagePlaceholder:
+                "Message to the leaders (optional, you do not need to give a reason)",
             shiftsWishScope: "The answer applies to",
             shiftsWishScopeAll: "All shifts",
             shiftsWishPosition: "Shift {{n}}",
