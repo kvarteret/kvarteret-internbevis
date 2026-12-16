@@ -6,11 +6,22 @@ import {
     isShiftTabId,
     joinNames,
     osloDayKey,
+    parseDayLink,
     traineeSwitches,
     withTabCount,
 } from "@/features/shifts/domain/shiftsView"
 
 describe("shiftsView", () => {
+    it("reads a leader's day link and turns down anything else", () => {
+        expect(parseDayLink("7", "2026-12-08")).toEqual({ groupId: 7, day: "2026-12-08" })
+        expect(parseDayLink("7", "2026-02-30")).toBeNull()
+        expect(parseDayLink("7", "08.12.2026")).toBeNull()
+        expect(parseDayLink("0", "2026-12-08")).toBeNull()
+        expect(parseDayLink("7x", "2026-12-08")).toBeNull()
+        expect(parseDayLink(null, "2026-12-08")).toBeNull()
+        expect(parseDayLink("7", undefined)).toBeNull()
+    })
+
     it("uses Oslo days and clock times, whatever the phone's time zone", () => {
         // 23:30 UTC in January is 00:30 the next day in Oslo.
         expect(osloDayKey("2027-01-14T23:30:00Z")).toBe("2027-01-15")

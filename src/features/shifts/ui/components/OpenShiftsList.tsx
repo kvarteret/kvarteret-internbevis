@@ -5,7 +5,13 @@ import { useTranslation } from "react-i18next"
 import { Pressable, RefreshControl, ScrollView, View } from "react-native"
 import type { ShiftNotice } from "@/features/shifts/domain/shiftNotice"
 import type { FreePlace } from "@/features/shifts/domain/shiftsSchemas"
-import { formatDayLabel, formatTimeRange, groupByDay } from "@/features/shifts/domain/shiftsView"
+import {
+    type DayLink,
+    formatDayLabel,
+    formatTimeRange,
+    groupByDay,
+    osloDayKey,
+} from "@/features/shifts/domain/shiftsView"
 import { ShiftActionBanner } from "@/features/shifts/ui/components/ShiftActionBanner"
 import {
     describeRefusal,
@@ -15,6 +21,7 @@ import {
 import { ShiftsStateMessage } from "@/features/shifts/ui/components/ShiftsStateMessage"
 import { useFreePlaces } from "@/features/shifts/vm/useShiftsQueries"
 import { useThemeRuntimeColors } from "@/shared/theme/use-theme-runtime-colors"
+import { Button } from "@/shared/ui/Button"
 import { Card } from "@/shared/ui/Card"
 import { Text } from "@/shared/ui/Text"
 
@@ -69,14 +76,31 @@ const FreePlaceCard = ({ place }: { place: FreePlace }): React.JSX.Element => {
 interface OpenShiftsListProps {
     // Shown at the top, for example after asking for a shift.
     notice?: ShiftNotice | null
+    // From a leader's link: only that bar's free places on that day.
+    dayLink?: (DayLink & { barName?: string }) | null
+    onShowAll?: () => void
 }
 
-export const OpenShiftsList = ({ notice = null }: OpenShiftsListProps): React.JSX.Element => {
+export const OpenShiftsList = ({
+    notice = null,
+    dayLink = null,
+    onShowAll,
+}: OpenShiftsListProps): React.JSX.Element => {
     const { t, i18n } = useTranslation()
     const { textPrimary } = useThemeRuntimeColors()
     const query = useFreePlaces()
     const [pulling, setPulling] = useState(false)
-    const groups = useMemo(() => groupByDay(query.data ?? []), [query.data])
+    const groups = useMemo(() => {
+        const places = query.data ?? []
+        return groupByDay(
+            dayLink
+                ? places.filter(
+                      p =>
+                          p.group_id === dayLink.groupId && osloDayKey(p.starts_at) === dayLink.day,
+                  )
+                : places,
+        )
+    }, [query.data, dayLink])
 
     const onRefresh = async (): Promise<void> => {
         setPulling(true)
@@ -101,7 +125,20 @@ export const OpenShiftsList = ({ notice = null }: OpenShiftsListProps): React.JS
             }
         >
             <ShiftActionBanner feedback={notice ? { kind: "success", notice } : null} />
-            <Text className="text-sm text-text-secondary">{t("shiftsOpenHint")}</Text>
+            {dayLink ? (
+                <Text className="text-base font-semibold">
+                    {dayLink.barName
+                        ? t("shiftsDayLinkInBar", {
+                              bar: dayLink.barName,
+                              day: formatDayLabel(dayLink.day, i18n.language),
+                          })
+                        : t("shiftsDayLink", {
+                              day: formatDayLabel(dayLink.day, i18n.language),
+                          })}
+                </Text>
+            ) : (
+                <Text className="text-sm text-text-secondary">{t("shiftsOpenHint")}</Text>
+            )}
             {query.isPending ? (
                 <ShiftsStateMessage kind="loading" />
             ) : query.isError && !query.data ? (
@@ -111,7 +148,10 @@ export const OpenShiftsList = ({ notice = null }: OpenShiftsListProps): React.JS
                     onRetry={() => void query.refetch()}
                 />
             ) : groups.length === 0 ? (
-                <ShiftsStateMessage kind="empty" message={t("shiftsOpenEmpty")} />
+                <ShiftsStateMessage
+                    kind="empty"
+                    message={t(dayLink ? "shiftsDayLinkEmpty" : "shiftsOpenEmpty")}
+                />
             ) : (
                 groups.map(group => (
                     <View key={group.day} className="gap-2">
@@ -124,6 +164,12 @@ export const OpenShiftsList = ({ notice = null }: OpenShiftsListProps): React.JS
                     </View>
                 ))
             )}
+            {dayLink ? (
+                // At the end of the linked day: the way on to every free place.
+                <Button variant="secondary" onPress={onShowAll}>
+                    <Text>{t("shiftsShowAllOpen")}</Text>
+                </Button>
+            ) : null}
         </ScrollView>
     )
 }
