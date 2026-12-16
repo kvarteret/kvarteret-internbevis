@@ -134,4 +134,98 @@ describe("shiftsRepository", () => {
         })
         expect(global.fetch).not.toHaveBeenCalled()
     })
+
+    // ADR-0001: every response schema keeps parsing when a later backend adds fields, also in
+    // nested objects and list items.
+    describe("unknown fields in nested objects", () => {
+        const later = { added_later: { nested: true } }
+        const placement = {
+            placement_id: 5,
+            place_id: 31,
+            shift_id: 21,
+            volunteer_id: 9,
+            arrives_at: null,
+            leaves_at: null,
+            absent: false,
+            ...later,
+        }
+
+        it("parses a taken place with extras on the placement and the warnings", async () => {
+            ;(global.fetch as jest.Mock).mockResolvedValue(
+                response(200, {
+                    placement,
+                    warnings: [{ code: "x", severity: "yellow", data: { a: 1 }, ...later }],
+                    ...later,
+                }),
+            )
+            const result = await createShiftsRepository(session).takePlace(31)
+            expect(result.placement.placement_id).toBe(5)
+            expect(result.placement).not.toHaveProperty("added_later")
+            expect(result.warnings[0].code).toBe("x")
+            expect(result.warnings[0]).not.toHaveProperty("added_later")
+        })
+
+        it("parses own placements with extras on training and its people", async () => {
+            ;(global.fetch as jest.Mock).mockResolvedValue(
+                response(200, [
+                    {
+                        placement_id: 5,
+                        place_kind: "skjenker",
+                        shift_id: 21,
+                        group_id: 7,
+                        title: "Kveldsskift",
+                        venue: "Stjernesalen",
+                        starts_at: "2027-01-15T19:00:00Z",
+                        ends_at: "2027-01-16T02:00:00Z",
+                        arrives_at: null,
+                        leaves_at: null,
+                        absent: false,
+                        training: {
+                            role: "trainer",
+                            people: [{ name: "Trainee", place_kind: "skjenker", ...later }],
+                            ...later,
+                        },
+                        ...later,
+                    },
+                ]),
+            )
+            const [own] = await createShiftsRepository(session).listPlacements()
+            expect(own.training?.people).toEqual([{ name: "Trainee", place_kind: "skjenker" }])
+            expect(own.training).not.toHaveProperty("added_later")
+        })
+
+        it("parses wish items and qualifications with extra fields", async () => {
+            ;(global.fetch as jest.Mock).mockResolvedValueOnce(
+                response(200, [
+                    {
+                        shift_id: 21,
+                        group_id: 7,
+                        title: "Kveldsskift",
+                        starts_at: "2027-01-15T19:00:00Z",
+                        ends_at: "2027-01-16T02:00:00Z",
+                        answer: "want",
+                        ...later,
+                    },
+                ]),
+            )
+            const [wish] = await createShiftsRepository(session).listWishes("2027-01")
+            expect(wish.answer).toBe("want")
+            expect(wish).not.toHaveProperty("added_later")
+
+            ;(global.fetch as jest.Mock).mockResolvedValueOnce(
+                response(200, [
+                    {
+                        group_id: 7,
+                        place_kind: "skjenker",
+                        status: "approved",
+                        takes_trainees: true,
+                        ...later,
+                    },
+                ]),
+            )
+            const [qualification] = await createShiftsRepository(session).listQualifications()
+            expect(qualification.takes_trainees).toBe(true)
+            expect(qualification).not.toHaveProperty("added_later")
+        })
+    })
 })

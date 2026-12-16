@@ -18,7 +18,8 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
 - [x] (2026-12-07) Hooks in `vm/`: queries per list (`useShiftsQueries.ts`), one action runner with the volunteer's actions (`useShiftActions.ts`, `shiftActions.ts`), the wish month and saving answers.
 - [x] (2026-12-07) Screens on the new data: Mine with absence and qualifications, Ledige with take or ask, the place screen, and the wish calendar with three answers. Personal's codes become texts in `ui/components/ShiftsErrorText.ts`; all texts in `no` and `en`.
 - [x] (2026-12-07) Tests for data, domain, hooks and screens: 358 pass. `biome ci`, `tsc --noEmit`, `check:style-exceptions`, `lint:architecture` and `api:check` pass.
-- [ ] Tried against a local Personal.
+- [x] (2026-12-14) Tried against a local Personal built from the whole stack, with the dev seed: every route the app calls, parsed with the app's schemas, as a barista, a skiftleder and a board member, in Norwegian and English (108 checks, none failed). Tried on Android in Expo Go.
+- [ ] Left: an iPhone, and the update on an installed app, including the Skift tab appearing and disappearing while the app is open.
 
 
 ## Surprises & Discoveries
@@ -55,6 +56,10 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
 - Decision: Ledige asks for every free place from today on, with no day window and no «Vis flere datoer».
   Rationale: free places exist only in published weeks, which already bound the list. The earlier 14-day steps up to 62 days followed a cap Personal no longer has; Kvarteret plans by semester, not by a day count. An older Personal answers with its two-week default.
   Date/Author: 2026-12-14.
+
+- Decision: the Skift tab shows only for people whose bars use Skiftlista: Personal's `/shifts/groups` returns at least one group. The tab is a `hidden` trigger, not a missing one, so a link to `/skift` still reaches the screen's own "none of your bars" message.
+  Rationale: the update reaches all of Kvarteret. While there is no answer (loading, or the request failed) the tab follows the last answer this phone saw for the person, kept per person in storage, so nobody loses it to a network error and outsiders see no flash. A fresh answer always wins, and the app asks again when it comes to the front if the answer is over 5 minutes old, so a new verv shows without a restart. Someone standing on the tab keeps it until they leave.
+  Date/Author: 2026-12-16.
 
 
 ## Outcomes & Retrospective
