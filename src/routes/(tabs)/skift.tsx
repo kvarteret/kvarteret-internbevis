@@ -21,7 +21,12 @@ export default function SkiftTabRoute(): React.JSX.Element {
         if (tab) setShownTab(tab)
         if (notice) setShownNotice(notice)
         if (bar && dag) setShownDay({ bar, dag })
-        router.setParams({ tab: undefined, notice: undefined, bar: undefined, dag: undefined })
+        // After this render: when a link starts the app, the navigator is not ready before that
+        // and drops the change, and then the same link opened again would look like no change.
+        const timer = setTimeout(() => {
+            router.setParams({ tab: undefined, notice: undefined, bar: undefined, dag: undefined })
+        }, 0)
+        return () => clearTimeout(timer)
     }, [user, tab, notice, bar, dag, router])
 
     useFocusEffect(
@@ -44,12 +49,5 @@ export default function SkiftTabRoute(): React.JSX.Element {
         return <Redirect href="/(tabs)/kvarteret" />
     }
 
-    return (
-        <ShiftsScreen
-            requestedTab={shownTab}
-            notice={shownNotice}
-            requestedBar={shownDay?.bar ?? null}
-            requestedDay={shownDay?.dag ?? null}
-        />
-    )
+    return <ShiftsScreen requestedTab={shownTab} notice={shownNotice} requestedDayLink={shownDay} />
 }

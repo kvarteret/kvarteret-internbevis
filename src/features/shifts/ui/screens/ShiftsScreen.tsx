@@ -34,16 +34,15 @@ interface ShiftsScreenProps {
     requestedTab?: string | null
     // From the route's params, so only a notice the app knows is shown.
     notice?: string | null
-    // A leader's link to one bar's free places on one day, as given in the link.
-    requestedBar?: string | null
-    requestedDay?: string | null
+    // A leader's link to one bar's free places on one day, as given in the link. A new object
+    // each time a link is opened, so the same link works again after "Vis alle".
+    requestedDayLink?: { bar: string; dag: string } | null
 }
 
 export const ShiftsScreen = ({
     requestedTab = null,
     notice = null,
-    requestedBar = null,
-    requestedDay = null,
+    requestedDayLink = null,
 }: ShiftsScreenProps): React.JSX.Element => {
     const { t } = useTranslation()
     const known = isShiftNotice(notice) ? notice : null
@@ -55,12 +54,16 @@ export const ShiftsScreen = ({
         if (isShiftTabId(requestedTab)) setSelected(requestedTab)
     }, [requestedTab])
     const [dayLink, setDayLink] = useState<DayLink | null>(() =>
-        parseDayLink(requestedBar, requestedDay),
+        parseDayLink(requestedDayLink?.bar, requestedDayLink?.dag),
     )
     useEffect(() => {
-        const link = parseDayLink(requestedBar, requestedDay)
-        if (link) setDayLink(link)
-    }, [requestedBar, requestedDay])
+        const link = parseDayLink(requestedDayLink?.bar, requestedDayLink?.dag)
+        // The route lets go of the link when the person leaves the tab, and then the day
+        // filter goes too: the link applies once.
+        setDayLink(link)
+        // Also when the person has moved to another tab since the last link.
+        if (link) setSelected("open")
+    }, [requestedDayLink])
     // Shared with the Mine tab, so the count costs no extra request.
     const placements = usePlacements()
     const upcoming = placements.data?.filter(item => isUpcoming(item, new Date())).length

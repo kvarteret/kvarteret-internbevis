@@ -61,7 +61,7 @@ jest.mock("@/features/shifts/ui/screens/PlaceDetailScreen", () => ({
     },
 }))
 
-import { render, screen } from "@testing-library/react-native"
+import { render, screen, waitFor } from "@testing-library/react-native"
 import { consumePendingRoute } from "@/app/navigation/pendingRoute"
 import SkiftTabRoute from "@/routes/(tabs)/skift"
 import ShiftPlaceRoute from "@/routes/shift/[placeId]"
@@ -119,7 +119,7 @@ describe("taking or asking for a place", () => {
         })
     })
 
-    it("switches an already mounted Skift tab, shows the notice and clears the params", () => {
+    it("switches an already mounted Skift tab, shows the notice and clears the params", async () => {
         const view = render(<SkiftTabRoute />)
         expect(screen.getByText("wish-calendar")).toBeTruthy()
 
@@ -127,7 +127,13 @@ describe("taking or asking for a place", () => {
         view.rerender(<SkiftTabRoute />)
 
         expect(screen.getByText("open-list:requested")).toBeTruthy()
-        expect(mockSetParams).toHaveBeenCalledWith({ tab: undefined, notice: undefined })
+        // Dropped after the render, so a link that starts the app is not lost to a navigator
+        // that is not ready.
+        await waitFor(() =>
+            await waitFor(() =>
+            expect(mockSetParams).toHaveBeenCalledWith({ tab: undefined, notice: undefined }),
+        ),
+        )
     })
 
     it("ignores a notice it does not know", () => {

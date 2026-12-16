@@ -7,8 +7,17 @@ jest.mock("@/shared/ui/DashboardShellLayout", () => ({
 jest.mock("@/features/shifts/ui/components/OpenShiftsList", () => {
     const { Text } = require("react-native")
     return {
-        OpenShiftsList: ({ dayLink }: { dayLink?: { day: string; barName?: string } | null }) => (
-            <Text>{dayLink ? `open-list:${dayLink.day}:${dayLink.barName}` : "open-list"}</Text>
+        OpenShiftsList: ({
+            dayLink,
+            onShowAll,
+        }: {
+            dayLink?: { day: string; barName?: string } | null
+            onShowAll?: () => void
+        }) => (
+            <>
+                <Text>{dayLink ? `open-list:${dayLink.day}:${dayLink.barName}` : "open-list"}</Text>
+                <Text onPress={onShowAll}>show-all</Text>
+            </>
         ),
     }
 })
@@ -59,24 +68,60 @@ describe("ShiftsScreen", () => {
     })
 
     it("opens a leader's day link on Ledige, with the bar's name", () => {
-        render(<ShiftsScreen requestedTab="open" requestedBar="7" requestedDay="2026-12-08" />)
+        render(
+            <ShiftsScreen requestedTab="open" requestedDayLink={{ bar: "7", dag: "2026-12-08" }} />,
+        )
         expect(screen.getByText("open-list:2026-12-08:Stjernesalen")).toBeTruthy()
     })
 
     it("keeps the empty state for a day link to someone outside Skiftlista", () => {
         mockGroups.value = []
-        render(<ShiftsScreen requestedTab="open" requestedBar="7" requestedDay="2026-12-08" />)
+        render(
+            <ShiftsScreen requestedTab="open" requestedDayLink={{ bar: "7", dag: "2026-12-08" }} />,
+        )
         expect(screen.getByText("Ingen av barene dine bruker Skiftlista ennå.")).toBeTruthy()
         expect(screen.queryByText(/open-list/)).toBeNull()
     })
 
     it("opens a day link to a bar the person is not in, with no bar name", () => {
-        render(<ShiftsScreen requestedTab="open" requestedBar="99" requestedDay="2026-12-08" />)
+        render(
+            <ShiftsScreen
+                requestedTab="open"
+                requestedDayLink={{ bar: "99", dag: "2026-12-08" }}
+            />,
+        )
         expect(screen.getByText("open-list:2026-12-08:undefined")).toBeTruthy()
     })
 
+    it("applies a day link once: leaving the tab drops the day filter", () => {
+        const view = render(
+            <ShiftsScreen requestedTab="open" requestedDayLink={{ bar: "7", dag: "2026-12-08" }} />,
+        )
+        expect(screen.getByText("open-list:2026-12-08:Stjernesalen")).toBeTruthy()
+        // The route lets go of the link when the person leaves the tab.
+        view.rerender(<ShiftsScreen requestedTab={null} requestedDayLink={null} />)
+        expect(screen.getByText("open-list")).toBeTruthy()
+        expect(screen.queryByText(/open-list:/)).toBeNull()
+    })
+
+    it("opens the same link again after Vis alle, and from another tab", () => {
+        const link = () => ({ bar: "7", dag: "2026-12-08" })
+        const view = render(<ShiftsScreen requestedTab="open" requestedDayLink={link()} />)
+        fireEvent.press(screen.getByText("show-all"))
+        expect(screen.getByText("open-list")).toBeTruthy()
+        // The same bar and day, opened again: a new link object from the route.
+        view.rerender(<ShiftsScreen requestedTab="open" requestedDayLink={link()} />)
+        expect(screen.getByText("open-list:2026-12-08:Stjernesalen")).toBeTruthy()
+
+        fireEvent.press(screen.getByText("Mine (2)"))
+        view.rerender(<ShiftsScreen requestedTab="open" requestedDayLink={link()} />)
+        expect(screen.getByText("open-list:2026-12-08:Stjernesalen")).toBeTruthy()
+    })
+
     it("ignores a day link that is not valid", () => {
-        render(<ShiftsScreen requestedTab="open" requestedBar="7" requestedDay="i morgen" />)
+        render(
+            <ShiftsScreen requestedTab="open" requestedDayLink={{ bar: "7", dag: "i morgen" }} />,
+        )
         expect(screen.getByText("open-list")).toBeTruthy()
     })
 
