@@ -122,7 +122,8 @@ export const translations = {
             shiftsMineEmpty: "Du har ingen skift ennå.",
             shiftPlaceTitle: "Skift",
             shiftsCancel: "Avbryt",
-            shiftsMessagePlaceholder: "Melding til lederne (valgfritt)",
+            shiftsMessagePlaceholder:
+                "Melding til lederne (valgfritt, du trenger ikke oppgi grunn)",
             shiftsDayLink: "Ledige plasser {{day}}",
             shiftsDayLinkInBar: "Ledige plasser i {{bar}} {{day}}",
             shiftsDayLinkEmpty: "Ingen ledige plasser den dagen nå.",
@@ -484,7 +485,8 @@ export const translations = {
             shiftsMineEmpty: "You have no shifts yet.",
             shiftPlaceTitle: "Shift",
             shiftsCancel: "Cancel",
-            shiftsMessagePlaceholder: "Message to the leaders (optional)",
+            shiftsMessagePlaceholder:
+                "Message to the leaders (optional, you do not need to give a reason)",
             shiftsDayLink: "Free places {{day}}",
             shiftsDayLinkInBar: "Free places at {{bar}}, {{day}}",
             shiftsDayLinkEmpty: "No free places that day right now.",

@@ -103,7 +103,9 @@ describe("MyShiftsList", () => {
         render(<MyShiftsList />)
         fireEvent.press(screen.getByText("Kan ikke komme"))
         fireEvent.changeText(
-            screen.getByPlaceholderText("Melding til lederne (valgfritt)"),
+            screen.getByPlaceholderText(
+                "Melding til lederne (valgfritt, du trenger ikke oppgi grunn)",
+            ),
             " Syk ",
         )
         fireEvent.press(screen.getByText("Meld fravær"))
