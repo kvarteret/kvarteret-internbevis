@@ -56,6 +56,10 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
   Rationale: free places exist only in published weeks, which already bound the list. The earlier 14-day steps up to 62 days followed a cap Personal no longer has; Kvarteret plans by semester, not by a day count. An older Personal answers with its two-week default.
   Date/Author: 2026-12-14.
 
+- Decision: the Skift tab shows only for people whose bars use Skiftlista: Personal's `/shifts/groups` returns at least one group. The tab is a `hidden` trigger, not a missing one, so a link to `/skift` still reaches the screen's own "none of your bars" message.
+  Rationale: the update reaches all of Kvarteret. While there is no answer (loading, or the request failed) the tab follows the last answer this phone saw for the person, kept per person in storage, so nobody loses it to a network error and outsiders see no flash. A fresh answer always wins, and the app asks again when it comes to the front if the answer is over 5 minutes old, so a new verv shows without a restart. Someone standing on the tab keeps it until they leave.
+  Date/Author: 2026-12-16.
+
 
 ## Outcomes & Retrospective
 
