@@ -62,6 +62,44 @@ describe("OpenShiftsList", () => {
         expect(screen.getByText("Stedet krever at du er 20 år.")).toBeTruthy()
     })
 
+    it("shows only the linked bar's places on the linked day, and all on request", () => {
+        mockPlaces.value = [
+            place(),
+            place({
+                place_id: 4,
+                title: "Dagskift",
+                starts_at: "2999-01-16T10:00:00Z",
+                ends_at: "2999-01-16T16:00:00Z",
+            }),
+            place({ place_id: 5, title: "Annen bar", group_id: 8 }),
+        ]
+        const onShowAll = jest.fn()
+        render(
+            <OpenShiftsList
+                dayLink={{ groupId: 7, day: "2999-01-15", barName: "Stjernesalen" }}
+                onShowAll={onShowAll}
+            />,
+        )
+        expect(screen.getByText("Kveldsskift")).toBeTruthy()
+        expect(screen.queryByText("Dagskift")).toBeNull()
+        expect(screen.queryByText("Annen bar")).toBeNull()
+
+        fireEvent.press(screen.getByText("Vis alle"))
+        expect(onShowAll).toHaveBeenCalled()
+    })
+
+    it("says so when the linked day has no free places left", () => {
+        mockPlaces.value = [place()]
+        render(<OpenShiftsList dayLink={{ groupId: 7, day: "2999-01-20" }} />)
+        expect(screen.getByText("Ingen ledige plasser den dagen nå.")).toBeTruthy()
+    })
+
+    it("says the same for a day that has passed, since free places start from today", () => {
+        mockPlaces.value = [place()]
+        render(<OpenShiftsList dayLink={{ groupId: 7, day: "2020-01-01" }} />)
+        expect(screen.getByText("Ingen ledige plasser den dagen nå.")).toBeTruthy()
+    })
+
     it("opens the place", () => {
         mockPlaces.value = [place()]
         render(<OpenShiftsList />)

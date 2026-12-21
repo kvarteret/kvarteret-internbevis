@@ -62,6 +62,25 @@ export const groupByDay = <T extends { starts_at: string }>(items: readonly T[])
     return groups
 }
 
+// A leader's shared link to a bar's free places on one day.
+export interface DayLink {
+    groupId: number
+    day: string
+}
+
+// The link's bar and day ("YYYY-MM-DD"), or null when either is missing or not valid.
+export const parseDayLink = (
+    bar: string | null | undefined,
+    day: string | null | undefined,
+): DayLink | null => {
+    if (!bar || !day || !/^[1-9]\d{0,9}$/.test(bar) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        return null
+    }
+    // Rejects dates that do not exist, such as 2026-02-30.
+    if (addDays(day, 0) !== day) return null
+    return { groupId: Number(bar), day }
+}
+
 // Shifts still to come, own placements first by start.
 export const isUpcoming = (item: { ends_at: string }, now: Date): boolean =>
     Date.parse(item.ends_at) > now.getTime()

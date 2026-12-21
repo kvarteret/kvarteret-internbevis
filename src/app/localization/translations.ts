@@ -124,6 +124,10 @@ export const translations = {
             shiftsCancel: "Avbryt",
             shiftsMessagePlaceholder:
                 "Melding til lederne (valgfritt, du trenger ikke oppgi grunn)",
+            shiftsDayLink: "Ledige plasser {{day}}",
+            shiftsDayLinkInBar: "Ledige plasser i {{bar}} {{day}}",
+            shiftsDayLinkEmpty: "Ingen ledige plasser den dagen nå.",
+            shiftsShowAllOpen: "Vis alle",
             shiftsWishScope: "Svaret gjelder",
             shiftsWishScopeAll: "Alle skift",
             shiftsWishPosition: "{{n}}. skift",
@@ -483,6 +487,10 @@ export const translations = {
             shiftsCancel: "Cancel",
             shiftsMessagePlaceholder:
                 "Message to the leaders (optional, you do not need to give a reason)",
+            shiftsDayLink: "Free places {{day}}",
+            shiftsDayLinkInBar: "Free places at {{bar}}, {{day}}",
+            shiftsDayLinkEmpty: "No free places that day right now.",
+            shiftsShowAllOpen: "Show all",
             shiftsWishScope: "The answer applies to",
             shiftsWishScopeAll: "All shifts",
             shiftsWishPosition: "Shift {{n}}",
