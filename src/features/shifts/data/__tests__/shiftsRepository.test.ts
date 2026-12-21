@@ -56,6 +56,24 @@ describe("shiftsRepository", () => {
         session.getSessionToken.mockResolvedValue("token-1")
     })
 
+    it("reads a snapshot and writes a draft without echoing future fields", async () => {
+        const row = { shift_id: 23, answer: null, inherit: false, revision: "a".repeat(64) }
+        ;(global.fetch as jest.Mock).mockResolvedValue(
+            response(200, [{ ...row, future: { added: true } }]),
+        )
+        const repo = createShiftsRepository(session)
+        const result = await repo.draft.snapshot([23])
+        expect(result).toEqual([row])
+        expect(global.fetch).toHaveBeenCalledWith(
+            `${BASE}/shifts/wishes/snapshot`,
+            expect.objectContaining({ method: "POST", body: JSON.stringify({ shift_ids: [23] }) }),
+        )
+        expect(await repo.draft.save(result)).toEqual([row])
+        expect(global.fetch).toHaveBeenCalledWith(
+            `${BASE}/shifts/wishes/draft`,
+            expect.objectContaining({ method: "PUT", body: JSON.stringify({ answers: [row] }) }),
+        )
+    })
     afterAll(() => {
         global.fetch = originalFetch
     })

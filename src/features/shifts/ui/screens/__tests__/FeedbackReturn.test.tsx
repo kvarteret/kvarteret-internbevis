@@ -41,7 +41,7 @@ jest.mock("@/features/shifts/vm/useSaveWishAnswers", () => ({
     }),
 }))
 jest.mock("@/features/shifts/vm/useWishCalendar", () => ({
-    useWishCalendar: () => ({ view: mockView }),
+    useWishCalendar: () => ({ view: mockView, draft: { snapshot: jest.fn(), save: jest.fn() } }),
 }))
 
 import { fireEvent, render, screen } from "@testing-library/react-native"

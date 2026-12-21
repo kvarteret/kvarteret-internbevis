@@ -3,6 +3,8 @@ import {
     type ShiftsSessionAccess,
 } from "@/features/shifts/data/shiftsRequester"
 import {
+    type DraftWish,
+    draftWishesSchema,
     freePlacesSchema,
     ownPlacementsSchema,
     ownQualificationSchema,
@@ -47,6 +49,22 @@ export const createShiftsRepository = (session: ShiftsSessionAccess) => {
                 schema: placementSchema,
             }),
         // "YYYY-MM": the month's shifts in draft weeks, with this volunteer's answers.
+        draft: {
+            snapshot: (ids: number[]) =>
+                request({
+                    method: "POST",
+                    path: "/wishes/snapshot",
+                    body: { shift_ids: ids },
+                    schema: draftWishesSchema,
+                }),
+            save: (answers: DraftWish[]) =>
+                request({
+                    method: "PUT",
+                    path: "/wishes/draft",
+                    body: { answers },
+                    schema: draftWishesSchema,
+                }),
+        },
         listWishes: (month: string) =>
             request({ path: "/wishes", query: { month }, schema: wishItemsSchema }),
         // Draft weeks take want, can or cannot. In a published week "want" asks for the shift

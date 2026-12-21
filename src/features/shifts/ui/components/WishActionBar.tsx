@@ -1,32 +1,104 @@
-import type React from "react"
-import type { WishAnswer } from "@/features/shifts/domain/wishCalendar"
-import { AnswerBar } from "@/features/shifts/ui/components/AnswerBar"
-import { SafeAreaView } from "@/shared/ui/interop"
+import { useTranslation } from "react-i18next"
+import { Pressable, View } from "react-native"
+import type { WishAnswer, WishCalendarShift } from "@/features/shifts/domain/wishCalendar"
+import { wishTimes } from "@/features/shifts/domain/wishTimes"
+import { Text } from "@/shared/ui/Text"
+import { cn } from "@/shared/utils/cn"
 
-interface WishActionBarProps {
-    dayCount: number
-    disabled: boolean
-    onAnswer: (answer: WishAnswer) => void
-    // The refusal text from the server, shown inside the bar.
-    children?: React.ReactNode
-}
-
-// Sits below the scrolling calendar, above the tab bar, only while a day is selected. It is a
-// sibling of the ScrollView in a flex column (not an overlay), so it cannot cover the calendar
-// or the tab bar. SafeAreaView is a deliberate exception to "automatic insets": this is the one
-// non-scrolling element at the bottom edge, so it takes the bottom inset itself.
 export const WishActionBar = ({
+    shifts,
+    save,
+    canClear,
+    pending,
     dayCount,
-    disabled,
-    onAnswer,
-    children,
-}: WishActionBarProps): React.JSX.Element => (
-    <SafeAreaView
-        edges={["bottom"]}
-        testID="wish-action-bar"
-        className="gap-2 border-t border-border bg-background px-4 pt-3 pb-2"
-    >
-        {children}
-        <AnswerBar dayCount={dayCount} disabled={disabled} onAnswer={onAnswer} />
-    </SafeAreaView>
-)
+    allBars,
+}: {
+    canClear: boolean
+    save?: (items: WishCalendarShift[], answer: WishAnswer | null) => void
+    pending: boolean
+    shifts: readonly WishCalendarShift[]
+    dayCount: number
+    allBars: boolean
+}) => {
+    const { t } = useTranslation()
+    const labels = {
+        want: t("shiftsWishVil"),
+        can: t("shiftsWishPossible"),
+        cannot: t("shiftsWishNei"),
+        mixed: t("shiftsWishMixed"),
+        blank: t("shiftsWishBlank"),
+    }
+    const borders = {
+        want: "border-state-success",
+        can: "border-state-caution",
+        cannot: "border-state-danger",
+    }
+    return (
+        <View testID="wish-action-bar" className="gap-3">
+            <Text accessibilityLiveRegion="polite">
+                {t("shiftsWishDaysSelected", { count: dayCount })}
+            </Text>
+            {dayCount > 1 ? <Text>{t("shiftsWishSame")}</Text> : null}
+            {allBars ? (
+                <Text>
+                    {t("shiftsWishCompletion", {
+                        answered: shifts.filter(s => s.answer !== null).length,
+                        total: shifts.length,
+                    })}
+                </Text>
+            ) : null}
+            {!save ? <Text className="text-text-secondary">{t("shiftsWishPreview")}</Text> : null}
+            {wishTimes(shifts).map(({ key, items, time, answer }) => {
+                const first = items[0]
+                const title = [first.group_name || first.group_id, first.title, time].join(" · ")
+                return (
+                    <View key={key} className="gap-2 rounded-xl border border-border p-3">
+                        <Text className="font-semibold">{title}</Text>
+                        <Text>
+                            {items.map(item => Number(item.day.slice(-2))).join(", ")} ·{" "}
+                            {labels[answer ?? "blank"]}
+                        </Text>
+                        <View className="flex-row flex-wrap gap-2">
+                            {(["want", "can", "cannot"] as const).map(value => (
+                                <Pressable
+                                    key={value}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`${title}, ${labels[value]}`}
+                                    accessibilityState={{
+                                        disabled: !save || pending,
+                                        selected: answer === value,
+                                    }}
+                                    disabled={!save || pending}
+                                    onPress={
+                                        save
+                                            ? () =>
+                                                  save(
+                                                      items,
+                                                      canClear && answer === value ? null : value,
+                                                  )
+                                            : undefined
+                                    }
+                                    className={cn(
+                                        "min-h-12 grow items-center justify-center rounded-xl border-2 px-2",
+                                        borders[value],
+                                    )}
+                                >
+                                    <Text>{labels[value]}</Text>
+                                </Pressable>
+                            ))}
+                            {save && canClear ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    disabled={pending}
+                                    onPress={() => save(items, null)}
+                                >
+                                    <Text>{t("shiftsWishClear")}</Text>
+                                </Pressable>
+                            ) : null}
+                        </View>
+                    </View>
+                )
+            })}
+        </View>
+    )
+}
