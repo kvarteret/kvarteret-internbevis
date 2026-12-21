@@ -1,3 +1,13 @@
+let mockFocused = true
+const mockPush = jest.fn()
+const mockPilot = { enabled: false }
+jest.mock("@/app/config/env", () => ({
+    appEnv: {
+        get shiftsPilot() {
+            return mockPilot.enabled
+        },
+    },
+}))
 jest.mock("@expo/vector-icons", () => ({ MaterialIcons: () => null }))
 const mockSetParams = jest.fn()
 const mockDismissTo = jest.fn()
@@ -9,10 +19,11 @@ jest.mock("expo-router", () => {
             const { Text } = require("react-native")
             return <Text>{`redirect:${href}`}</Text>
         },
-        useRouter: () => ({ setParams: mockSetParams, dismissTo: mockDismissTo }),
+        useRouter: () => ({ push: mockPush, setParams: mockSetParams, dismissTo: mockDismissTo }),
         useLocalSearchParams: () => mockParams.value,
         // Runs like a focused screen: the effect on mount, its cleanup on unmount.
-        useFocusEffect: (effect: () => (() => void) | undefined) => useEffect(effect, [effect]),
+        useFocusEffect: (effect: () => (() => void) | undefined) =>
+            useEffect(() => (mockFocused ? effect() : undefined), [effect, mockFocused]),
     }
 })
 const mockSession = {
@@ -61,7 +72,7 @@ jest.mock("@/features/shifts/ui/screens/PlaceDetailScreen", () => ({
     },
 }))
 
-import { render, screen, waitFor } from "@testing-library/react-native"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native"
 import { consumePendingRoute } from "@/app/navigation/pendingRoute"
 import SkiftTabRoute from "@/routes/(tabs)/skift"
 import ShiftPlaceRoute from "@/routes/shift/[placeId]"
@@ -150,4 +161,54 @@ describe("taking or asking for a place", () => {
 
         expect(screen.getByText("wish-calendar")).toBeTruthy()
     })
+})
+
+it("drops the prior account's held target and notice when switching accounts", () => {
+    mockSession.value = { user: { id: 1 }, isAnonymous: false }
+    mockParams.value = { tab: "mine", notice: "taken" }
+    const view = render(<SkiftTabRoute />)
+    expect(screen.getByText("mine-list:taken")).toBeTruthy()
+    mockParams.value = {}
+    mockSession.value = { user: { id: 2 }, isAnonymous: false }
+    view.rerender(<SkiftTabRoute />)
+    expect(screen.getByText("wish-calendar")).toBeTruthy()
+    expect(screen.queryByText(/mine-list/)).toBeNull()
+})
+
+it("links the pilot notice to ordinary feedback without blocking Wishes", () => {
+    mockParams.value = {}
+    mockPilot.enabled = true
+    const view = render(<SkiftTabRoute />)
+    expect(screen.getByText("wish-calendar")).toBeTruthy()
+    fireEvent.press(
+        screen.getByRole("link", { name: /Skiftlista er i pilotfasen.*Tilbakemelding/ }),
+    )
+    expect(mockPush).toHaveBeenCalledWith("/feedback")
+    mockPilot.enabled = false
+    view.rerender(<SkiftTabRoute />)
+    expect(screen.queryByText(/pilotfasen/)).toBeNull()
+})
+
+it("opens normally after leaving a targeted visit on a mounted route", () => {
+    mockParams.value = { tab: "open" }
+    const view = render(<SkiftTabRoute />)
+    expect(screen.getByText("open-list:")).toBeTruthy()
+    mockParams.value = {}
+    mockFocused = false
+    view.rerender(<SkiftTabRoute />)
+    mockFocused = true
+    view.rerender(<SkiftTabRoute />)
+    expect(screen.getByText("wish-calendar")).toBeTruthy()
+})
+
+it("honours a repeated Mine link after a manual tab change", () => {
+    mockParams.value = { tab: "mine" }
+    const view = render(<SkiftTabRoute />)
+    mockParams.value = {}
+    view.rerender(<SkiftTabRoute />)
+    fireEvent.press(screen.getByText("Ønsker"))
+    expect(screen.getByText("wish-calendar")).toBeTruthy()
+    mockParams.value = { tab: "mine" }
+    view.rerender(<SkiftTabRoute />)
+    expect(screen.getByText("mine-list:")).toBeTruthy()
 })

@@ -82,8 +82,10 @@ export const parseDayLink = (
 }
 
 // Shifts still to come, own placements first by start.
-export const isUpcoming = (item: { ends_at: string }, now: Date): boolean =>
-    Date.parse(item.ends_at) > now.getTime()
+export const isUpcoming = (
+    item: { ends_at: string; leaves_at?: string | null },
+    now: Date,
+): boolean => Date.parse(item.leaves_at ?? item.ends_at) > now.getTime()
 
 // "A", "A og B", "A, B og C" ("and" in English).
 export const joinNames = (names: readonly string[], and: string): string =>
@@ -116,4 +118,22 @@ export const traineeSwitches = <T extends QualificationLike>(item: T, all: reado
     const skjenker = all.filter(q => q.place_kind === "skjenker" && q.status === "approved")
     const forSkjenkere = skjenker.find(q => q.group_id === item.group_id) ?? skjenker[0]
     return forSkjenkere ? [forSkjenkere, item] : [item]
+}
+
+// Personal returns published placements. An unfinished overnight shift still counts today.
+export const openingShiftTab = (
+    placements: readonly {
+        starts_at: string
+        arrives_at?: string | null
+        ends_at: string
+        leaves_at?: string | null
+    }[],
+    now: Date,
+): ShiftTabId => {
+    const today = osloDayKey(now)
+    return placements.some(
+        item => isUpcoming(item, now) && osloDayKey(item.arrives_at ?? item.starts_at) <= today,
+    )
+        ? "mine"
+        : "wishes"
 }

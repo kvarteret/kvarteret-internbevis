@@ -1,6 +1,7 @@
 const POSTHOG_PROJECT_TOKEN = "phc_BKDMEjKXXhntNVQW4h2JDHJy95CLgs28PekPzbNoGS69"
 
 export const appEnv = {
+    shiftsPilot: process.env.EXPO_PUBLIC_SKIFTLISTA_PILOT === "true",
     samfunnetApiBaseUrl:
         process.env.EXPO_PUBLIC_SAMFUNNET_API_BASE_URL?.trim() || "https://www.samfunnetibergen.no",
     kvarteretPersonalApiBaseUrl:

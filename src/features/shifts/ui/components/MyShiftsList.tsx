@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 import type React from "react"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { RefreshControl, ScrollView, View } from "react-native"
 import type { ShiftNotice } from "@/features/shifts/domain/shiftNotice"
@@ -10,7 +10,6 @@ import {
     formatTimeRange,
     groupByDay,
     isLateAbsence,
-    isUpcoming,
     joinNames,
 } from "@/features/shifts/domain/shiftsView"
 import { MessagePrompt } from "@/features/shifts/ui/components/MessagePrompt"
@@ -24,6 +23,7 @@ import { ShiftsStateMessage } from "@/features/shifts/ui/components/ShiftsStateM
 import { type ShiftAction, shiftActions } from "@/features/shifts/vm/shiftActions"
 import { useShiftActions } from "@/features/shifts/vm/useShiftActions"
 import { usePlacements } from "@/features/shifts/vm/useShiftsQueries"
+import { useUpcomingPlacements } from "@/features/shifts/vm/useUpcomingPlacements"
 import { useThemeRuntimeColors } from "@/shared/theme/use-theme-runtime-colors"
 import { Button } from "@/shared/ui/Button"
 import { Card } from "@/shared/ui/Card"
@@ -131,20 +131,21 @@ const MyShiftCard = ({ placement, busy, perform }: MyShiftCardProps): React.JSX.
 }
 
 interface MyShiftsListProps {
+    limited?: boolean
     // Shown at the top, for example after taking a place.
     notice?: ShiftNotice | null
 }
 
-export const MyShiftsList = ({ notice = null }: MyShiftsListProps): React.JSX.Element => {
+export const MyShiftsList = ({
+    notice = null,
+    limited = false,
+}: MyShiftsListProps): React.JSX.Element => {
     const { t, i18n } = useTranslation()
     const { textPrimary } = useThemeRuntimeColors()
     const query = usePlacements()
     const { perform, isBusy, feedback } = useShiftActions()
     const [pulling, setPulling] = useState(false)
-    const days = useMemo(() => {
-        const now = new Date()
-        return groupByDay((query.data ?? []).filter(item => isUpcoming(item, now)))
-    }, [query.data])
+    const days = groupByDay(useUpcomingPlacements(query.data) ?? [])
 
     const onRefresh = async (): Promise<void> => {
         setPulling(true)
@@ -199,7 +200,7 @@ export const MyShiftsList = ({ notice = null }: MyShiftsListProps): React.JSX.El
                     </View>
                 ))
             )}
-            <QualificationsSection busy={isBusy} perform={perform} />
+            {!limited && <QualificationsSection busy={isBusy} perform={perform} />}
         </ScrollView>
     )
 }

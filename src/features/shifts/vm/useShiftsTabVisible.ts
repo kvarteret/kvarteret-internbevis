@@ -4,7 +4,8 @@ import { AppState } from "react-native"
 import { useSession } from "@/app/providers/SessionProvider"
 import { getStoredValue, setStoredValue } from "@/core/storage/asyncStorage"
 import { shiftsTabStorageKey, shiftsTabVisible } from "@/features/shifts/domain/shiftsTab"
-import { shiftsKeys, useShiftGroups } from "@/features/shifts/vm/useShiftsQueries"
+import { shiftsKeys, usePlacements, useShiftGroups } from "@/features/shifts/vm/useShiftsQueries"
+import { useUpcomingPlacements } from "@/features/shifts/vm/useUpcomingPlacements"
 
 const readRemembered = async (userId: number): Promise<boolean> => {
     try {
@@ -14,7 +15,7 @@ const readRemembered = async (userId: number): Promise<boolean> => {
     }
 }
 
-// The Skift tab shows only for people whose bars use Skiftlista (Personal returns a group).
+// Helpers without groups can still have published placements.
 export const useShiftsTabVisible = ({ keepWhileOpen = false } = {}): boolean => {
     const { user } = useSession()
     const userId = user?.id
@@ -31,6 +32,9 @@ export const useShiftsTabVisible = ({ keepWhileOpen = false } = {}): boolean => 
     // Query data stays after a failed refetch, so only a person with no answer at all falls
     // back to what the phone remembers.
     const groupCount = groups.data?.length
+    const mine = usePlacements(groupCount === 0)
+    const upcoming = useUpcomingPlacements(groupCount === 0 ? mine.data : undefined)
+    const helper = !mine.isError && Boolean(upcoming?.length)
 
     useEffect(() => {
         if (userId === undefined || groupCount === undefined) return
@@ -46,12 +50,15 @@ export const useShiftsTabVisible = ({ keepWhileOpen = false } = {}): boolean => 
         const subscription = AppState.addEventListener("change", state => {
             if (state !== "active") return
             void queryClient.refetchQueries({ queryKey: shiftsKeys.groups(userId), stale: true })
+            if (groupCount === 0)
+                void queryClient.refetchQueries({ queryKey: shiftsKeys.mine(userId), stale: true })
         })
         return () => subscription.remove()
-    }, [queryClient, userId])
+    }, [groupCount, queryClient, userId])
 
     // Someone already on the tab keeps it until they leave, so it never vanishes under them.
     return (
+        (userId !== undefined && helper) ||
         (keepWhileOpen && userId !== undefined) ||
         shiftsTabVisible({
             signedIn: userId !== undefined,

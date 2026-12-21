@@ -20,6 +20,7 @@ jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
 }))
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native"
+import i18n from "i18next"
 import { MyShiftsList } from "@/features/shifts/ui/components/MyShiftsList"
 
 const placement = (overrides: Record<string, unknown> = {}) => ({
@@ -136,6 +137,14 @@ describe("MyShiftsList", () => {
         view.rerender(<MyShiftsList />)
         fireEvent.press(screen.getByText("Kan ikke komme"))
         expect(screen.getByText(/under ett døgn til skiftet/)).toBeTruthy()
+        for (const [language, directContact] of [
+            ["no", "Send melding direkte til skiftlederen nå"],
+            ["en", "Message the shift leader directly now"],
+        ]) {
+            const warning = i18n.t("shiftsAbsenceLate", { lng: language })
+            expect(warning).toContain(directContact)
+            expect(warning).not.toMatch(/slack/i)
+        }
     })
 
     it("lets the person undo a reported absence", async () => {
@@ -183,4 +192,14 @@ describe("MyShiftsList", () => {
         expect(screen.getByText("Stjernesalen · Skjenker")).toBeTruthy()
         expect(screen.queryByText("Lærer opp nye skjenkere")).toBeNull()
     })
+})
+
+it("keeps the confirmed shift without qualification controls in limited Mine", () => {
+    mockPlacements.value = [placement()]
+    mockQualifications.value = [
+        { group_id: 7, place_kind: "skiftleder", status: "approved", takes_trainees: true },
+    ]
+    render(<MyShiftsList limited />)
+    expect(screen.getByText("Kveldsskift")).toBeTruthy()
+    expect(screen.queryByLabelText("Lærer opp nye skiftledere")).toBeNull()
 })
