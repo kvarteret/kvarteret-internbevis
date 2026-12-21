@@ -6,6 +6,7 @@ import { Text } from "@/shared/ui/Text"
 import { cn } from "@/shared/utils/cn"
 
 export const WishActionBar = ({
+    saving = false,
     shifts,
     save,
     canClear,
@@ -13,6 +14,7 @@ export const WishActionBar = ({
     dayCount,
     allBars,
 }: {
+    saving?: boolean
     canClear: boolean
     save?: (items: WishCalendarShift[], answer: WishAnswer | null) => void
     pending: boolean
@@ -34,10 +36,15 @@ export const WishActionBar = ({
         cannot: "border-state-danger",
     }
     return (
-        <View testID="wish-action-bar" className="gap-3">
-            <Text accessibilityLiveRegion="polite">
-                {t("shiftsWishDaysSelected", { count: dayCount })}
-            </Text>
+        <View testID="wish-action-bar" className="gap-1">
+            <View className="flex-row items-center justify-between">
+                <Text accessibilityLiveRegion="polite">
+                    {t("shiftsWishDaysSelected", { count: dayCount })}
+                </Text>
+                <Text accessibilityLiveRegion="polite" className="text-sm text-text-secondary">
+                    {saving ? t("shiftsWishSaving") : ""}
+                </Text>
+            </View>
             {dayCount > 1 ? <Text>{t("shiftsWishSame")}</Text> : null}
             {allBars ? (
                 <Text>
@@ -52,13 +59,17 @@ export const WishActionBar = ({
                 const first = items[0]
                 const title = [first.group_name || first.group_id, first.title, time].join(" · ")
                 return (
-                    <View key={key} className="gap-2 rounded-xl border border-border p-3">
-                        <Text className="font-semibold">{title}</Text>
-                        <Text>
-                            {items.map(item => Number(item.day.slice(-2))).join(", ")} ·{" "}
-                            {labels[answer ?? "blank"]}
-                        </Text>
-                        <View className="flex-row flex-wrap gap-2">
+                    <View key={key} className="gap-1 rounded-xl border border-border p-1.5">
+                        <View className="flex-row flex-wrap justify-between gap-x-2">
+                            <Text className="font-semibold">
+                                {allBars ? title : [first.title, time].join(" · ")}
+                            </Text>
+                            <Text>
+                                {items.map(item => Number(item.day.slice(-2))).join(", ")} ·{" "}
+                                {labels[answer ?? "blank"]}
+                            </Text>
+                        </View>
+                        <View className="flex-row flex-wrap gap-1">
                             {(["want", "can", "cannot"] as const).map(value => (
                                 <Pressable
                                     key={value}

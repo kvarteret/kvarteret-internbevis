@@ -1,5 +1,5 @@
 import type React from "react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Pressable, RefreshControl, ScrollView, View } from "react-native"
 import {
@@ -73,6 +73,9 @@ const WishMonth = ({
         [t, locale, view.month],
     )
 
+    const scroll = useRef<ScrollView>(null)
+    const viewport = useRef(0)
+    const offset = useRef(0)
     const dismissSaved = () => {
         if (action.fresh()) selection.clear()
     }
@@ -90,9 +93,17 @@ const WishMonth = ({
     return (
         <View className="flex-1">
             <ScrollView
+                ref={scroll}
+                onLayout={e => {
+                    viewport.current = e.nativeEvent.layout.height
+                }}
+                onScroll={e => {
+                    offset.current = e.nativeEvent.contentOffset.y
+                }}
+                scrollEventThrottle={32}
                 className="flex-1"
                 contentInsetAdjustmentBehavior="automatic"
-                contentContainerClassName="gap-4 px-4 pb-36 pt-2.5"
+                contentContainerClassName="gap-2 px-4 pb-36 pt-2.5"
                 refreshControl={refreshControl}
             >
                 <MonthSwitcher
@@ -165,8 +176,37 @@ const WishMonth = ({
                                 {notice}
                             </Text>
                         ) : null}
-                        {action.saving || legacy?.isSaving ? (
-                            <Text accessibilityLiveRegion="polite">{t("shiftsWishSaving")}</Text>
+                        {selection.shifts.length ? (
+                            <View
+                                key={selection.shifts.map(s => s.shift_id).join(",")}
+                                onLayout={e => {
+                                    const { y, height } = e.nativeEvent.layout
+                                    const visible = viewport.current
+                                    const target = Math.min(y, y + height + 12 - visible)
+                                    if (visible && target > offset.current + 1)
+                                        scroll.current?.scrollTo({ y: target, animated: true })
+                                }}
+                            >
+                                <WishActionBar
+                                    saving={action.saving || !!legacy?.isSaving}
+                                    save={
+                                        action.save ??
+                                        (legacy
+                                            ? (items, answer) => {
+                                                  if (answer)
+                                                      void legacy.save(items, answer).then(ok => {
+                                                          if (ok) action.legacySaved()
+                                                      })
+                                              }
+                                            : undefined)
+                                    }
+                                    canClear={!!action.save}
+                                    pending={action.pending || !!legacy?.isSaving}
+                                    shifts={selection.shifts}
+                                    dayCount={selection.selected.size}
+                                    allBars={bar === "all"}
+                                />
+                            </View>
                         ) : null}
                         {action.repeat ? (
                             <Pressable accessibilityRole="button" onPress={action.repeat}>
@@ -190,26 +230,6 @@ const WishMonth = ({
                             <Pressable accessibilityRole="button" onPress={action.undo}>
                                 <Text>{t("shiftsWishUndo")}</Text>
                             </Pressable>
-                        ) : null}
-                        {selection.shifts.length ? (
-                            <WishActionBar
-                                save={
-                                    action.save ??
-                                    (legacy
-                                        ? (items, answer) => {
-                                              if (answer)
-                                                  void legacy.save(items, answer).then(ok => {
-                                                      if (ok) action.legacySaved()
-                                                  })
-                                          }
-                                        : undefined)
-                                }
-                                canClear={!!action.save}
-                                pending={action.pending || !!legacy?.isSaving}
-                                shifts={selection.shifts}
-                                dayCount={selection.selected.size}
-                                allBars={bar === "all"}
-                            />
                         ) : null}
                         <WishExplanation />
                     </>
@@ -277,7 +297,7 @@ export const WishCalendarPanel = ({
         <ScrollView
             className="flex-1"
             contentInsetAdjustmentBehavior="automatic"
-            contentContainerClassName="gap-4 px-4 pb-36 pt-2.5"
+            contentContainerClassName="gap-2 px-4 pb-36 pt-2.5"
             refreshControl={refreshControl}
         >
             {isPending ? (
