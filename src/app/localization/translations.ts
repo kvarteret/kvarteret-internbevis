@@ -51,6 +51,8 @@ export const translations = {
             tabSamfunnet: "Kvarteret",
             tabSpill: "Spill",
             tabSkift: "Skift",
+            shiftsPilotFeedback:
+                "Skiftlista er i pilotfasen. Velg Tilbakemelding i appmenyen og skriv at det gjelder Skiftlista.",
             shiftsTabMine: "Mine",
             shiftsTabOpen: "Ledige",
             shiftsTabWishes: "Ønsker",
@@ -76,7 +78,7 @@ export const translations = {
             shiftsAbsenceResponsible:
                 "Du står fortsatt på skiftet og har ansvaret for det til noen tar plassen din. Send også en melding til skiftlederen.",
             shiftsAbsenceLate:
-                "Det er under ett døgn til skiftet. Send melding direkte til skiftlederen eller i Slack nå, så noen rekker å ta det. Du har ansvaret for skiftet til noen tar plassen din.",
+                "Det er under ett døgn til skiftet. Send melding direkte til skiftlederen nå, så noen rekker å ta det. Du har ansvaret for skiftet til noen tar plassen din.",
             shiftsAbsenceConfirm: "Meld fravær",
             shiftsAbsenceWithdraw: "Angre fravær",
             shiftsQualifications: "Kvalifikasjoner",
@@ -414,6 +416,8 @@ export const translations = {
             tabSamfunnet: "Kvarteret",
             tabSpill: "Games",
             tabSkift: "Shifts",
+            shiftsPilotFeedback:
+                "Skiftlista is in pilot testing. Choose Feedback in the app menu and mention Skiftlista.",
             shiftsTabMine: "Mine",
             shiftsTabOpen: "Open",
             shiftsTabWishes: "Wishes",
@@ -439,7 +443,7 @@ export const translations = {
             shiftsAbsenceResponsible:
                 "You are still on the shift and responsible for it until someone takes your place. Also send a message to the shift leader.",
             shiftsAbsenceLate:
-                "The shift starts in less than a day. Message the shift leader directly or in Slack now, so someone has time to take it. You are responsible for the shift until someone takes your place.",
+                "The shift starts in less than a day. Message the shift leader directly now, so someone has time to take it. You are responsible for the shift until someone takes your place.",
             shiftsAbsenceConfirm: "Report absence",
             shiftsAbsenceWithdraw: "Undo absence",
             shiftsQualifications: "Qualifications",

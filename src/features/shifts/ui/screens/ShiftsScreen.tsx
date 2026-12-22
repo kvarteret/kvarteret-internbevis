@@ -6,7 +6,7 @@ import { isShiftNotice } from "@/features/shifts/domain/shiftNotice"
 import {
     type DayLink,
     isShiftTabId,
-    isUpcoming,
+    openingShiftTab,
     parseDayLink,
     SHIFT_TABS,
     type ShiftTabId,
@@ -18,6 +18,7 @@ import { describeShiftsError } from "@/features/shifts/ui/components/ShiftsError
 import { ShiftsStateMessage } from "@/features/shifts/ui/components/ShiftsStateMessage"
 import { WishCalendarPanel } from "@/features/shifts/ui/components/WishCalendarPanel"
 import { usePlacements, useShiftGroups } from "@/features/shifts/vm/useShiftsQueries"
+import { useUpcomingPlacements } from "@/features/shifts/vm/useUpcomingPlacements"
 import { DashboardShellLayout } from "@/shared/ui/DashboardShellLayout"
 import { Text } from "@/shared/ui/Text"
 import { cn } from "@/shared/utils/cn"
@@ -29,8 +30,9 @@ const TAB_LABEL_KEYS: Record<ShiftTabId, string> = {
 }
 
 interface ShiftsScreenProps {
+    onPilotFeedback?: () => void
     // Tab to switch to, for example "mine" after taking a place. Followed whenever it
-    // changes, since the tab screen stays mounted between visits.
+    // changes during the same visit.
     requestedTab?: string | null
     // From the route's params, so only a notice the app knows is shown.
     notice?: string | null
@@ -40,6 +42,7 @@ interface ShiftsScreenProps {
 }
 
 export const ShiftsScreen = ({
+    onPilotFeedback,
     requestedTab = null,
     notice = null,
     requestedDayLink = null,
@@ -47,8 +50,8 @@ export const ShiftsScreen = ({
     const { t } = useTranslation()
     const known = isShiftNotice(notice) ? notice : null
     const groups = useShiftGroups()
-    const [selected, setSelected] = useState<ShiftTabId>(
-        isShiftTabId(requestedTab) ? requestedTab : "wishes",
+    const [choice, setSelected] = useState<ShiftTabId | null>(
+        isShiftTabId(requestedTab) ? requestedTab : null,
     )
     useEffect(() => {
         if (isShiftTabId(requestedTab)) setSelected(requestedTab)
@@ -66,9 +69,27 @@ export const ShiftsScreen = ({
     }, [requestedDayLink])
     // Shared with the Mine tab, so the count costs no extra request.
     const placements = usePlacements()
-    const upcoming = placements.data?.filter(item => isUpcoming(item, new Date())).length
+    const now = new Date()
+    const upcoming = useUpcomingPlacements(placements.data)?.length
+    const limited = groups.data?.length === 0
+    // A cached success can still be awaiting the entry read. Only the first
+    // automatic choice waits. Later refreshes must leave the active tab alone.
+    const needsPlacements = limited || !choice
+    const waitingForEntry = needsPlacements && (placements.isPending || placements.isFetching)
+    const entryError = groups.isError
+        ? groups
+        : needsPlacements && placements.isError
+          ? placements
+          : null
+    const selected = limited ? "mine" : (choice ?? openingShiftTab(placements.data ?? [], now))
 
-    if (groups.isPending) {
+    useEffect(() => {
+        if (!choice && !waitingForEntry && !groups.isPending && !entryError && !limited) {
+            setSelected(current => current ?? selected)
+        }
+    }, [choice, groups.isPending, entryError, limited, waitingForEntry, selected])
+
+    if (groups.isPending || (!groups.isError && waitingForEntry)) {
         return (
             <DashboardShellLayout>
                 <ShiftsStateMessage kind="loading" />
@@ -76,20 +97,20 @@ export const ShiftsScreen = ({
         )
     }
 
-    if (groups.isError) {
+    if (entryError) {
         return (
             <DashboardShellLayout>
                 <ShiftsStateMessage
                     kind="error"
-                    message={describeShiftsError(groups.error, t)}
-                    onRetry={() => void groups.refetch()}
+                    message={describeShiftsError(entryError.error, t)}
+                    onRetry={() => void entryError.refetch()}
                 />
             </DashboardShellLayout>
         )
     }
 
-    if (groups.data.length === 0) {
-        // In no bar that uses Skiftlista: an ordinary state, not an error.
+    if (limited && !upcoming) {
+        // Neither group access nor an active published placement.
         return (
             <DashboardShellLayout>
                 <ShiftsStateMessage kind="unavailable" message={t("shiftsNotAvailable")} />
@@ -99,8 +120,8 @@ export const ShiftsScreen = ({
 
     return (
         <DashboardShellLayout>
-            <View className="flex-row gap-2 px-4 pb-2 pt-2.5">
-                {SHIFT_TABS.map(tab => {
+            <View className="flex-row flex-wrap gap-2 px-4 pb-2 pt-2.5">
+                {SHIFT_TABS.filter(tab => !limited || tab === "mine").map(tab => {
                     const active = tab === selected
                     const label = t(TAB_LABEL_KEYS[tab])
                     return (
@@ -135,7 +156,16 @@ export const ShiftsScreen = ({
             ) : selected === "wishes" ? (
                 <WishCalendarPanel />
             ) : (
-                <MyShiftsList notice={known} />
+                <MyShiftsList limited={limited} notice={known} />
+            )}
+            {onPilotFeedback && (
+                <Pressable
+                    accessibilityRole="link"
+                    onPress={onPilotFeedback}
+                    className="min-h-12 justify-center px-4 py-2"
+                >
+                    <Text className="text-sm underline">{t("shiftsPilotFeedback")}</Text>
+                </Pressable>
             )}
         </DashboardShellLayout>
     )

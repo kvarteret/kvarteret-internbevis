@@ -43,12 +43,12 @@ export const useShiftGroups = () => {
     })
 }
 
-export const usePlacements = () => {
+export const usePlacements = (wanted = true) => {
     const { userId, enabled, repository } = useShiftsQueryBase()
     return useQuery({
         queryKey: shiftsKeys.mine(userId),
         queryFn: () => repository.listPlacements(),
-        enabled,
+        enabled: enabled && wanted,
         staleTime: 15_000,
         retry: retryOnlyTransient,
     })

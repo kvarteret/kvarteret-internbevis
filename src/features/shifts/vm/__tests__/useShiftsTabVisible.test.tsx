@@ -2,9 +2,10 @@ let mockUser: { id: number } | null = { id: 41 }
 jest.mock("@/app/providers/SessionProvider", () => ({
     useSession: () => ({ user: mockUser }),
 }))
+const mockListPlacements = jest.fn()
 const mockListGroups = jest.fn()
 jest.mock("@/features/shifts/vm/useShiftsRepository", () => ({
-    useShiftsRepository: () => ({ listGroups: mockListGroups }),
+    useShiftsRepository: () => ({ listGroups: mockListGroups, listPlacements: mockListPlacements }),
 }))
 const mockStore: Record<string, string> = {}
 jest.mock("@/core/storage/asyncStorage", () => ({
@@ -34,6 +35,7 @@ const setup = () => {
 beforeEach(() => {
     mockUser = { id: 41 }
     mockListGroups.mockReset()
+    mockListPlacements.mockReset().mockResolvedValue([])
     for (const key of Object.keys(mockStore)) delete mockStore[key]
 })
 
@@ -151,4 +153,15 @@ describe("useShiftsTabVisible, on the tab", () => {
         })
         expect(result.current).toBe(false)
     })
+})
+it("shows Skift for a helper until their last published placement is withdrawn", async () => {
+    mockListGroups.mockResolvedValue([])
+    mockListPlacements.mockResolvedValue([{ ends_at: "2999-01-01T02:00:00Z" }])
+    const { result, queryClient } = setup()
+    await waitFor(() => expect(result.current).toBe(true))
+    mockListPlacements.mockResolvedValue([])
+    await act(async () => {
+        await queryClient.refetchQueries({ queryKey: ["shifts", 41, "mine"] })
+    })
+    await waitFor(() => expect(result.current).toBe(false))
 })
