@@ -1,6 +1,8 @@
 const POSTHOG_PROJECT_TOKEN = "phc_BKDMEjKXXhntNVQW4h2JDHJy95CLgs28PekPzbNoGS69"
 
 export const appEnv = {
+    // TODO: remove the legacy path once every supported server has revision-checked Wishes.
+    draftWishes: process.env.EXPO_PUBLIC_SKIFTLISTA_DRAFT_WISHES === "true",
     shiftsPilot: process.env.EXPO_PUBLIC_SKIFTLISTA_PILOT === "true",
     samfunnetApiBaseUrl:
         process.env.EXPO_PUBLIC_SAMFUNNET_API_BASE_URL?.trim() || "https://www.samfunnetibergen.no",

@@ -122,5 +122,15 @@ export type OwnQualification = z.infer<typeof ownQualificationSchema>
 export const shiftGroupsSchema = z.array(shiftGroupSchema)
 export const freePlacesSchema = z.array(freePlaceSchema)
 export const ownPlacementsSchema = z.array(ownPlacementSchema)
+export const draftWishesSchema = z.array(
+    z.object({
+        shift_id: z.number().int(),
+        answer: wishAnswerSchema.nullable(),
+        inherit: z.boolean(),
+        revision: z.string().regex(/^[0-9a-f]{64}$/),
+    }),
+)
+export type DraftWish = z.infer<typeof draftWishesSchema>[number]
+
 export const wishItemsSchema = z.array(wishItemSchema)
 export const ownQualificationsSchema = z.array(ownQualificationSchema)

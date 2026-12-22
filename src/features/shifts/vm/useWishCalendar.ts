@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { appEnv } from "@/app/config/env"
 import { useSession } from "@/app/providers/SessionProvider"
 import { osloDayKey } from "@/features/shifts/domain/shiftsView"
 import { resolveDefaultMonth, type WishCalendarView } from "@/features/shifts/domain/wishCalendar"
+import { useSaveWishAnswers } from "@/features/shifts/vm/useSaveWishAnswers"
 import {
     loadWishMonth,
     retryOnlyTransient,
@@ -12,11 +14,12 @@ import { useShiftsRepository } from "@/features/shifts/vm/useShiftsRepository"
 
 // The month view being shown. Until the person picks a month, it opens on the first month
 // from this one that has shifts to answer; months fetched on the way land in the cache.
-export const useWishCalendar = () => {
+export const useWishCalendar = (initialMonth?: string) => {
     const { user } = useSession()
+    const legacy = useSaveWishAnswers()
     const repository = useShiftsRepository()
     const queryClient = useQueryClient()
-    const [chosen, setChosen] = useState<string | null>(null)
+    const [chosen, setChosen] = useState<string | null>(initialMonth ?? null)
     const userId = user?.id
     const enabled = Boolean(user)
 
@@ -60,6 +63,8 @@ export const useWishCalendar = () => {
     const active = month === null ? initial : monthQuery
     return {
         view: monthQuery.data,
+        draft: appEnv.draftWishes ? repository.draft : undefined,
+        legacy: appEnv.draftWishes ? undefined : legacy,
         isPending: active.isPending,
         error: active.isError && !monthQuery.data ? active.error : null,
         selectMonth: setChosen,

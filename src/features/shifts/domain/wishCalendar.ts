@@ -4,7 +4,7 @@ import type {
     WishAnswer,
     WishItem,
 } from "@/features/shifts/domain/shiftsSchemas"
-import { osloDayKey } from "@/features/shifts/domain/shiftsView"
+import { addDays, osloDayKey } from "@/features/shifts/domain/shiftsView"
 
 // Pure logic for the wish calendar. Every date here is a "YYYY-MM-DD" Oslo date; no device
 // time zone is ever used for a day.
@@ -17,10 +17,11 @@ export interface WishCalendarShift {
     group_name: string
     title: string
     starts_at: string
+    ends_at?: string
     // Oslo date of starts_at.
     day: string
     answer: WishAnswer | null
-    // Personal lists only shifts in draft weeks, which take answers until they start.
+    // Includes Trial exceptions. Visibility alone cannot establish safe write intent.
     accepts_wishes: boolean
     past: boolean
 }
@@ -31,7 +32,7 @@ export interface WishCalendarView {
     months: { month: string }[]
     shifts: WishCalendarShift[]
     // Days with one of the volunteer's own placements.
-    mine: { day: string }[]
+    mine: { day: string; groupId: number; groupName: string }[]
 }
 
 export interface WishAnswerItem {
@@ -74,6 +75,7 @@ export const buildWishCalendarView = (args: {
                 group_name: names.get(wish.group_id) ?? "",
                 title: wish.title,
                 starts_at: wish.starts_at,
+                ends_at: wish.ends_at,
                 day: osloDayKey(wish.starts_at),
                 answer: wish.answer,
                 accepts_wishes: !past,
@@ -81,7 +83,11 @@ export const buildWishCalendarView = (args: {
             }
         }),
         mine: args.placements
-            .map(placement => ({ day: osloDayKey(placement.starts_at) }))
+            .map(placement => ({
+                day: osloDayKey(placement.starts_at),
+                groupId: placement.group_id,
+                groupName: names.get(placement.group_id) ?? "",
+            }))
             .filter(own => own.day.startsWith(args.month)),
     }
 }
@@ -401,9 +407,23 @@ export interface DayWords {
 export const describeDay = (day: WishDay, words: DayWords): string => {
     const head = `${day.dayNumber}. ${words.monthName}`
     const parts = day.dots.map(dot => `${dot.title} ${words.answers[dot.answer ?? "none"]}`)
-    if (parts.length === 0) parts.push(words.noShifts)
+    if (parts.length === 0 && !day.hasOwnShift) parts.push(words.noShifts)
     if (day.blockedReason === "published") parts.push(words.published)
     if (day.blockedReason === "past") parts.push(words.past)
     if (day.hasOwnShift) parts.push(words.ownShift)
     return `${head}: ${parts.join(", ")}`
+}
+
+export type WishScopeLink = { groupId: number; monday: string }
+export function linkedWeek(view: WishCalendarView, scope: WishScopeLink): WishCalendarView {
+    const sunday = addDays(scope.monday, 6)
+    const inWeek = (day: string) => day >= scope.monday && day <= sunday
+    return {
+        ...view,
+        months: view.months.filter(
+            ({ month }) => month === scope.monday.slice(0, 7) || month === sunday.slice(0, 7),
+        ),
+        shifts: view.shifts.filter(s => s.group_id === scope.groupId && inWeek(s.day)),
+        mine: view.mine.filter(m => m.groupId === scope.groupId && inWeek(m.day)),
+    }
 }

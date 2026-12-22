@@ -1,5 +1,5 @@
 import type React from "react"
-import { View } from "react-native"
+import { Pressable, View } from "react-native"
 import { GRID_WEEK_ROWS, type GridCell, type WishDay } from "@/features/shifts/domain/wishCalendar"
 import { WishDayCell } from "@/features/shifts/ui/components/WishDayCell"
 
@@ -8,6 +8,7 @@ interface WishCalendarProps {
     selected: ReadonlySet<string>
     ringedShiftIds: ReadonlySet<number>
     labelFor: (day: WishDay) => string
+    onBlankPress?: () => void
     onDayPress: (day: WishDay) => void
 }
 
@@ -24,9 +25,10 @@ export const WishCalendar = ({
     selected,
     ringedShiftIds,
     labelFor,
+    onBlankPress,
     onDayPress,
 }: WishCalendarProps): React.JSX.Element => (
-    <View className="gap-1">
+    <Pressable accessible={false} onPress={onBlankPress} className="gap-1">
         {chunkWeeks(grid).map(week => (
             <View key={week.key} testID="wish-week-row" className="flex-row gap-1">
                 {week.cells.map((cell, index) =>
@@ -46,5 +48,5 @@ export const WishCalendar = ({
                 )}
             </View>
         ))}
-    </View>
+    </Pressable>
 )

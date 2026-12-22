@@ -110,7 +110,7 @@ describe("buildMonthGrid", () => {
 
     it("marks own shifts by day, separate from the dots", () => {
         const v = view([shift(1, "2026-12-04")], {
-            mine: [{ day: "2026-12-10" }],
+            mine: [{ groupId: 1, groupName: "Stjerne", day: "2026-12-10" }],
         })
         expect(dayOf(v, "2026-12-10")).toMatchObject({ hasOwnShift: true, dots: [] })
         expect(dayOf(v, "2026-12-04").hasOwnShift).toBe(false)
@@ -426,7 +426,7 @@ describe("describeDay", () => {
                 shift(1, "2026-12-04", { accepts_wishes: false, answer: "can" }),
                 shift(2, "2026-12-02", { past: true, accepts_wishes: false }),
             ],
-            { mine: [{ day: "2026-12-04" }] },
+            { mine: [{ groupId: 1, groupName: "Stjerne", day: "2026-12-04" }] },
         )
         expect(describeDay(dayOf(v, "2026-12-03"), words)).toBe("3. desember: ingen skift")
         expect(describeDay(dayOf(v, "2026-12-04"), words)).toBe(
@@ -525,7 +525,7 @@ describe("buildWishCalendarView", () => {
             past: false,
         })
         expect(view.shifts[1]).toMatchObject({ past: true, accepts_wishes: false })
-        expect(view.mine).toEqual([{ day: "2027-01-20" }])
+        expect(view.mine).toEqual([{ day: "2027-01-20", groupId: 7, groupName: "Stjernesalen" }])
         expect(view.months.map(option => option.month)).toEqual([
             "2027-01",
             "2027-02",
