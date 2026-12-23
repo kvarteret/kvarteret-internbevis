@@ -33,12 +33,14 @@ const formatMonthLabel = (month: string, locale: string): string => {
 // The month view itself.
 const WishMonth = ({
     view,
+    onAssignment,
     draft,
     legacy,
     refresh,
     onSelectMonth,
     refreshControl,
 }: {
+    onAssignment?: (placementId: number) => void
     draft?: DraftWishes
     legacy?: ReturnType<typeof useWishCalendar>["legacy"]
     refresh: () => Promise<unknown>
@@ -157,6 +159,7 @@ const WishMonth = ({
                         />
                         <WishCalendar
                             grid={grid}
+                            onAssignment={onAssignment}
                             selected={selection.selected}
                             ringedShiftIds={ringed}
                             labelFor={day => describeDay(day, words)}
@@ -241,9 +244,11 @@ const WishMonth = ({
 
 export const WishCalendarPanel = ({
     scope,
+    onAssignment,
     draft,
 }: {
     scope?: WishScopeLink
+    onAssignment?: (placementId: number) => void
     draft?: DraftWishes
 }): React.JSX.Element => {
     const { t } = useTranslation()
@@ -288,6 +293,7 @@ export const WishCalendarPanel = ({
                 legacy={legacy}
                 refresh={refetch}
                 view={scopedView}
+                onAssignment={onAssignment}
                 onSelectMonth={selectMonth}
                 refreshControl={refreshControl}
             />

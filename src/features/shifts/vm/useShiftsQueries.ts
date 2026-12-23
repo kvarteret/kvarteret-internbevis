@@ -67,6 +67,7 @@ export const usePlacements = (wanted = true, checkAccess = false) => {
 export const useEntryPlacements = (groupCount: number | undefined) => {
     // Wait for Groups before starting the read. Switching observers after a failed
     // speculative read would silently retry past the normal retry limit.
+    const { user } = useSession()
     const limited = groupCount === 0
     const [accessActive, setAccessActive] = useState(false)
     const placements = usePlacements(
@@ -89,7 +90,11 @@ export const useEntryPlacements = (groupCount: number | undefined) => {
         return () => subscription.remove()
     }, [limited, refetch])
 
-    return { ...placements, waitingForAccess: limited && (!accessActive || placements.isPaused) }
+    return {
+        ...placements,
+        accountId: user?.id,
+        waitingForAccess: limited && (!accessActive || placements.isPaused),
+    }
 }
 
 export const useFreePlaces = () => {

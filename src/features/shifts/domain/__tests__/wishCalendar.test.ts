@@ -91,29 +91,39 @@ describe("buildMonthGrid", () => {
         expect(dayOf(v, "2026-12-03")).toMatchObject({ selectable: false, blockedReason: null })
     })
 
-    it("dims published and past shifts and gives the reason", () => {
+    it("hides published dots, dims past shifts and gives the reason", () => {
         const v = view([
             shift(1, "2026-12-04", { accepts_wishes: false, answer: "want" }),
             shift(2, "2026-12-02", { past: true, accepts_wishes: false, answer: "cannot" }),
-            shift(3, "2026-12-07"),
-            shift(4, "2026-12-07", { accepts_wishes: false }),
+            shift(3, "2026-12-07", { group_id: 2, answer: "can" }),
+            shift(4, "2026-12-07", { accepts_wishes: false, answer: "want" }),
         ])
         const published = dayOf(v, "2026-12-04")
         expect(published).toMatchObject({ selectable: false, blockedReason: "published" })
-        expect(published.dots[0]).toMatchObject({ answer: "want", dimmed: true })
+        expect(published.dots).toEqual([])
+        expect(v.shifts[0].answer).toBe("want")
         expect(dayOf(v, "2026-12-02")).toMatchObject({ selectable: false, blockedReason: "past" })
-        // A day with one open shift stays selectable; only its published dot is dimmed.
+        // A day with one open shift stays selectable; the published dot disappears.
         const mixed = dayOf(v, "2026-12-07")
         expect(mixed.selectable).toBe(true)
-        expect(mixed.dots.map(dot => dot.dimmed)).toEqual([false, true])
+        expect(mixed.dots.map(dot => dot.shiftId)).toEqual([3])
     })
 
     it("marks own shifts by day, separate from the dots", () => {
         const v = view([shift(1, "2026-12-04")], {
-            mine: [{ groupId: 1, groupName: "Stjerne", day: "2026-12-10" }],
+            mine: [
+                {
+                    placementId: 9,
+                    title: "Vakt",
+                    start: "2026-12-04T12:00:00Z",
+                    groupId: 1,
+                    groupName: "Stjerne",
+                    day: "2026-12-10",
+                },
+            ],
         })
-        expect(dayOf(v, "2026-12-10")).toMatchObject({ hasOwnShift: true, dots: [] })
-        expect(dayOf(v, "2026-12-04").hasOwnShift).toBe(false)
+        expect(dayOf(v, "2026-12-10")).toMatchObject({ assignments: v.mine, dots: [] })
+        expect(dayOf(v, "2026-12-04").assignments).toEqual([])
     })
 })
 
@@ -426,11 +436,22 @@ describe("describeDay", () => {
                 shift(1, "2026-12-04", { accepts_wishes: false, answer: "can" }),
                 shift(2, "2026-12-02", { past: true, accepts_wishes: false }),
             ],
-            { mine: [{ groupId: 1, groupName: "Stjerne", day: "2026-12-04" }] },
+            {
+                mine: [
+                    {
+                        placementId: 9,
+                        title: "Vakt",
+                        start: "2026-12-04T12:00:00Z",
+                        groupId: 1,
+                        groupName: "Stjerne",
+                        day: "2026-12-04",
+                    },
+                ],
+            },
         )
         expect(describeDay(dayOf(v, "2026-12-03"), words)).toBe("3. desember: ingen skift")
         expect(describeDay(dayOf(v, "2026-12-04"), words)).toBe(
-            "4. desember: Dagskift kan, uka er publisert, du har skift",
+            "4. desember: uka er publisert, du har skift",
         )
         expect(describeDay(dayOf(v, "2026-12-02"), words)).toBe(
             "2. desember: Dagskift ikke satt, forbi",
@@ -525,7 +546,16 @@ describe("buildWishCalendarView", () => {
             past: false,
         })
         expect(view.shifts[1]).toMatchObject({ past: true, accepts_wishes: false })
-        expect(view.mine).toEqual([{ day: "2027-01-20", groupId: 7, groupName: "Stjernesalen" }])
+        expect(view.mine).toEqual([
+            {
+                placementId: 5,
+                start: "2027-01-20T10:30:00Z",
+                title: "Dagskift",
+                day: "2027-01-20",
+                groupId: 7,
+                groupName: "Stjernesalen",
+            },
+        ])
         expect(view.months.map(option => option.month)).toEqual([
             "2027-01",
             "2027-02",

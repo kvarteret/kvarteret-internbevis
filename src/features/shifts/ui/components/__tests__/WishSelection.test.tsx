@@ -246,6 +246,7 @@ it.each([true, false])("keeps a placement-only Bar separate, with name available
     mockView.mine = view.mine
     render(<WishCalendarPanel />)
     choose("Bar 1")
+    expect(screen.queryByText("11:30")).toBeNull()
     expect(assignedDay().props.accessibilityLabel).not.toContain("du har skift")
     monday()
     expect(screen.getByText("11 · Ikke svart")).toBeTruthy()
@@ -270,13 +271,17 @@ it("retains the selected Bar when its last Wish becomes an assignment on refresh
     choose("Halvtimen")
     monday()
     expect(screen.getByText("18 · Ikke svart")).toBeTruthy()
+    expect(screen.queryByText("11:30")).toBeNull()
     mockView.shifts = view.shifts
     mockView.mine = view.mine
     rerender(<WishCalendarPanel />)
+    expect(screen.getByRole("link", { name: /11:30, Halvtimen/ })).toBeTruthy()
+    expect(assignedDay().props.accessibilityLabel).toBe("18. januar: du har skift")
     expect(screen.getByText("Halvtimen")).toBeTruthy()
     expect(assignedDay().props.accessibilityLabel).toContain("du har skift")
     expect(screen.queryByTestId("wish-action-bar")).toBeNull()
     choose("Bar 1")
+    expect(screen.queryByText("11:30")).toBeNull()
     expect(assignedDay().props.accessibilityLabel).not.toContain("du har skift")
     choose("Halvtimen")
     expect(assignedDay().props.accessibilityLabel).toContain("du har skift")
@@ -305,6 +310,7 @@ it("keeps only the draft Shift in the preview when another Bar has an assignment
     expect(screen.getByText("0 av 1 skift besvart")).toBeTruthy()
     expect(screen.getByText("18 · Ikke svart")).toBeTruthy()
     choose("Bar 1")
+    expect(screen.queryByText("11:30")).toBeNull()
     expect(assignedDay().props.accessibilityLabel).not.toContain("du har skift")
     expect(screen.queryByTestId("wish-action-bar")).toBeNull()
 })

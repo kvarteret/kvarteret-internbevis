@@ -50,9 +50,11 @@ export const ShiftsScreen = ({
     const { t } = useTranslation()
     const known = isShiftNotice(notice) ? notice : null
     const groups = useShiftGroups()
-    const [choice, setSelected] = useState<ShiftTabId | null>(
+    const [destination, setSelected] = useState<ShiftTabId | { placementId: number } | null>(
         isShiftTabId(requestedTab) ? requestedTab : null,
     )
+    const choice = typeof destination === "object" && destination !== null ? "mine" : destination
+    const targetPlacement = typeof destination === "object" ? destination?.placementId : null
     useEffect(() => {
         if (isShiftTabId(requestedTab)) setSelected(requestedTab)
     }, [requestedTab])
@@ -91,10 +93,17 @@ export const ShiftsScreen = ({
         }
     }, [choice, groups.isPending, entryError, limited, waitingForEntry, selected])
 
+    // Keep the interaction owner mounted through a live limited check.
+    // A failed read, expired grant or ended visit unmounts it entirely.
+    const mineKey = limited ? `limited-${placements.accountId}` : `group-${placements.accountId}`
     if (groups.isPending || (!groups.isError && waitingForEntry)) {
         return (
             <DashboardShellLayout>
-                <ShiftsStateMessage kind="loading" />
+                {limited && Boolean(upcoming) && placements.isSuccess ? (
+                    <MyShiftsList key={mineKey} limited checking />
+                ) : (
+                    <ShiftsStateMessage kind="loading" />
+                )}
             </DashboardShellLayout>
         )
     }
@@ -156,9 +165,14 @@ export const ShiftsScreen = ({
                     onShowAll={() => setDayLink(null)}
                 />
             ) : selected === "wishes" ? (
-                <WishCalendarPanel />
+                <WishCalendarPanel onAssignment={id => setSelected({ placementId: id })} />
             ) : (
-                <MyShiftsList limited={limited} notice={known} />
+                <MyShiftsList
+                    key={mineKey}
+                    targetPlacement={targetPlacement}
+                    limited={limited}
+                    notice={known}
+                />
             )}
             {onPilotFeedback && (
                 <Pressable
