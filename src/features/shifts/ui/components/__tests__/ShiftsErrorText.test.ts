@@ -21,6 +21,12 @@ describe("Skiftlista texts from Personal's codes", () => {
         ).toBe("Noen andre har tatt plassen.")
     })
 
+    it("explains the exception without an absence reason", () => {
+        expect(
+            describeRefusal({ code: "overlapping_shift", data: { absence: true } }, t),
+        ).toContain("En ansvarlig på ett av arbeidsstedene")
+    })
+
     it("has every text in English too", async () => {
         await i18n.changeLanguage("en")
         expect(describeRefusal({ code: "overlapping_shift", data: { shift_id: 4 } }, t)).toBe(

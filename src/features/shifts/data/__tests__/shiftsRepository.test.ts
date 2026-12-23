@@ -78,6 +78,34 @@ describe("shiftsRepository", () => {
         global.fetch = originalFetch
     })
 
+    it("reports without a reason and withdraws with additive placement fields", async () => {
+        const placement = {
+            placement_id: 10,
+            place_id: 31,
+            shift_id: 21,
+            volunteer_id: 12,
+            arrives_at: null,
+            leaves_at: null,
+            added_later: { nested: true },
+        }
+        ;(global.fetch as jest.Mock)
+            .mockResolvedValueOnce(response(200, { ...placement, absent: true }))
+            .mockResolvedValueOnce(response(200, { ...placement, absent: false }))
+
+        const repository = createShiftsRepository(session)
+        expect((await repository.reportAbsence(10)).absent).toBe(true)
+        expect((await repository.withdrawAbsence(10)).absent).toBe(false)
+        const url = `${BASE}/shifts/placements/10/absence`
+        expect(global.fetch).toHaveBeenCalledWith(
+            url,
+            expect.objectContaining({ method: "POST", body: "{}" }),
+        )
+        expect(global.fetch).toHaveBeenCalledWith(
+            url,
+            expect.objectContaining({ method: "DELETE" }),
+        )
+    })
+
     it("lists free places with the session token and ignores unknown fields", async () => {
         ;(global.fetch as jest.Mock).mockResolvedValue(response(200, [freePlace]))
 

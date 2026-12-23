@@ -137,13 +137,36 @@ describe("MyShiftsList", () => {
         view.rerender(<MyShiftsList />)
         fireEvent.press(screen.getByText("Kan ikke komme"))
         expect(screen.getByText(/under ett døgn til skiftet/)).toBeTruthy()
-        for (const [language, directContact] of [
-            ["no", "Send melding direkte til skiftlederen nå"],
-            ["en", "Message the shift leader directly now"],
+    })
+
+    it("directs both regular and urgent reports to the shift bar’s Planners", () => {
+        for (const [lng, contacts, urgent, fallback, privacy, confirmation] of [
+            [
+                "no",
+                "personalansvarlig i baren der du skal jobbe",
+                "nå",
+                "kontakt barleder",
+                "uten å oppgi grunn",
+                "Ingen varsles automatisk",
+            ],
+            [
+                "en",
+                "Personalansvarlig for this shift’s bar",
+                "now",
+                "contact the Bar leader",
+                "without sharing your reason",
+                "No one is notified automatically",
+            ],
         ]) {
-            const warning = i18n.t("shiftsAbsenceLate", { lng: language })
-            expect(warning).toContain(directContact)
-            expect(warning).not.toMatch(/slack/i)
+            for (const key of ["shiftsAbsenceResponsible", "shiftsAbsenceLate"] as const) {
+                const note = i18n.t(key, { lng })
+                expect(note).toContain(contacts)
+                expect(note).not.toMatch(/skiftleder|shift leader|slack/i)
+                expect(note.includes(urgent)).toBe(key === "shiftsAbsenceLate")
+                expect(note).toContain(fallback)
+                expect(note).toContain(privacy)
+            }
+            expect(i18n.t("shiftsNoticeAbsenceReported", { lng })).toContain(confirmation)
         }
     })
 

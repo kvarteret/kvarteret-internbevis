@@ -199,7 +199,9 @@ it("keeps one pending submission disabled through verification and handles its r
     fireEvent.press(screen.getByText("Meld fravær"))
     expect(mockReport).toHaveBeenCalledTimes(1)
     await act(async () => done())
-    await waitFor(() => expect(screen.getByText("Fraværet er meldt til lederne.")).toBeTruthy())
+    await waitFor(() =>
+        expect(screen.getByText("Fraværet er registrert. Ingen varsles automatisk.")).toBeTruthy(),
+    )
     expect(screen.queryByDisplayValue("draft-23")).toBeNull()
 })
 

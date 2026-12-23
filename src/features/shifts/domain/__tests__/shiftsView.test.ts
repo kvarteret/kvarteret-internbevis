@@ -74,11 +74,13 @@ describe("shiftsView", () => {
 describe("isLateAbsence", () => {
     const now = new Date("2026-12-10T12:00:00Z")
     it("is late under 24 hours before the start, also after it started", () => {
+        expect(isLateAbsence({ starts_at: "2026-12-11T11:00:00Z" }, now)).toBe(true)
         expect(isLateAbsence({ starts_at: "2026-12-11T11:59:00Z" }, now)).toBe(true)
         expect(isLateAbsence({ starts_at: "2026-12-10T10:00:00Z" }, now)).toBe(true)
     })
     it("is not late a day or more before", () => {
         expect(isLateAbsence({ starts_at: "2026-12-11T12:00:00Z" }, now)).toBe(false)
+        expect(isLateAbsence({ starts_at: "2026-12-11T13:00:00Z" }, now)).toBe(false)
     })
 })
 
