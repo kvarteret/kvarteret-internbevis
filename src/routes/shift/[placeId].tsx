@@ -10,7 +10,7 @@ export default function ShiftPlaceRoute(): React.JSX.Element {
             placeId={Number(placeId)}
             onDone={notice =>
                 router.dismissTo({
-                    pathname: "/(tabs)/skift",
+                    pathname: "/(tabs)/skift-tab",
                     // A taken place shows under Mine; a request stays under Ledige.
                     params: { tab: notice === "taken" ? "mine" : "open", notice },
                 })

@@ -6,7 +6,9 @@ import { Text } from "react-native"
 
 const mockSession = { value: { user: { id: 1 } as unknown, isAnonymous: false } }
 jest.mock("@/app/providers/SessionProvider", () => ({ useSession: () => mockSession.value }))
-jest.mock("@/features/shifts/vm/useShiftsTabVisible", () => ({ useShiftsTabVisible: () => true }))
+jest.mock("@/features/shifts/vm/useShiftsTabVisible", () => ({
+    useShiftsTabVisible: () => !!mockSession.value.user,
+}))
 jest.mock("@/shared/ui/DashboardShellLayout", () => ({
     DashboardShellLayout: ({ children }: { children: React.ReactNode }) => children,
 }))
@@ -49,8 +51,10 @@ jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
     }),
 }))
 import "@/app/localization/i18n"
+import { consumePendingRoute } from "@/app/navigation/pendingRoute"
 import TabsLayout from "@/routes/(tabs)/_layout"
-import SkiftTabRoute from "@/routes/(tabs)/skift"
+import SkiftTabRoute from "@/routes/(tabs)/skift-tab"
+import SkiftLink from "@/routes/skift"
 
 // The path the router gets from the address on the website's link page (its `appDayLink`):
 // internbeviskvarteret://skift?tab=open&bar=7&dag=2999-01-15
@@ -74,7 +78,8 @@ const start = (initialUrl: string) => {
             "(tabs)/kontroll": () => <Text>kontroll</Text>,
             "(tabs)/games": () => <Text>games</Text>,
             "shift/[placeId]": () => <Text>place-detail</Text>,
-            "(tabs)/skift": SkiftTabRoute,
+            "(tabs)/skift-tab": SkiftTabRoute,
+            skift: SkiftLink,
             "(tabs)/kvarteret": () => <Text>front</Text>,
             login: () => <Text>login</Text>,
         },
@@ -92,6 +97,7 @@ const open = (p: string) =>
 
 beforeEach(() => {
     jest.useFakeTimers()
+    consumePendingRoute()
     mockSession.value = { user: { id: 1 }, isAnonymous: false }
 })
 afterEach(() => jest.useRealTimers())
@@ -137,9 +143,31 @@ describe("a leader's day link, through the app's router", () => {
         open(path("2999-01-15"))
         expect(screen.queryByText("Lordagsskift")).toBeNull()
     })
+    it("signed out warm goes to login", () => {
+        mockSession.value = { user: null, isAnonymous: false }
+        start("/kvarteret")
+        open(path("2999-01-15"))
+        expect(screen.getByText("login")).toBeTruthy()
+        expect(consumePendingRoute()).toEqual({
+            pathname: "/(tabs)/skift-tab",
+            params: { tab: "open", bar: "7", dag: "2999-01-15" },
+        })
+        expect(consumePendingRoute()).toBeNull()
+    })
     it("signed out goes to login", () => {
         mockSession.value = { user: null, isAnonymous: false }
         start(path("2999-01-15"))
         expect(screen.getByText("login")).toBeTruthy()
+        expect(consumePendingRoute()).toEqual({
+            pathname: "/(tabs)/skift-tab",
+            params: { tab: "open", bar: "7", dag: "2999-01-15" },
+        })
+        expect(consumePendingRoute()).toBeNull()
+    })
+    it("keeps anonymous visitors on Home without saving a day", () => {
+        mockSession.value = { user: null, isAnonymous: true }
+        start(path("2999-01-15"))
+        expect(screen.getByText("front")).toBeTruthy()
+        expect(consumePendingRoute()).toBeNull()
     })
 })

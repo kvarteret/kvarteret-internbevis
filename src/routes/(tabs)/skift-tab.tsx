@@ -1,7 +1,6 @@
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { appEnv } from "@/app/config/env"
-import { setPendingRoute } from "@/app/navigation/pendingRoute"
 import { useSession } from "@/app/providers/SessionProvider"
 import { ShiftsScreen } from "@/features/shifts/ui/screens/ShiftsScreen"
 
@@ -13,7 +12,7 @@ export default function SkiftTabRoute(): React.JSX.Element {
 }
 
 function AccountSkiftRoute(): React.JSX.Element | null {
-    const { user, isAnonymous } = useSession()
+    const { user } = useSession()
     const router = useRouter()
     const { tab, notice, bar, dag } = useLocalSearchParams<Params>()
     // The screen keeps its selection. Drop consumed params so links apply
@@ -53,14 +52,7 @@ function AccountSkiftRoute(): React.JSX.Element | null {
         }, []),
     )
 
-    if (!user) {
-        // A leader's link to free places: sign in first, then come back to it.
-        if (!isAnonymous && bar && dag) {
-            setPendingRoute({ pathname: "/(tabs)/skift", params: { tab: "open", bar, dag } })
-            return <Redirect href="/login" />
-        }
-        return <Redirect href="/(tabs)/kvarteret" />
-    }
+    if (!user) return <Redirect href="/(tabs)/kvarteret" />
 
     if (!focused) return null
     return (

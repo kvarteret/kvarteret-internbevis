@@ -11,9 +11,8 @@ import { useThemeRuntimeColors } from "@/shared/theme/use-theme-runtime-colors"
 export default function TabsLayout(): React.JSX.Element {
     const { t } = useTranslation()
     const { user } = useSession()
-    // The tab stays while the person is on it, so it never vanishes under them; `hidden` keeps
-    // the route itself, so a link to /skift still reaches the screen's own empty state.
-    const onShiftsTab = useSegments().includes("skift")
+    // External /skift links enter through the root stack because hidden tabs cannot receive links.
+    const onShiftsTab = useSegments().includes("skift-tab")
     const showShiftsTab = useShiftsTabVisible({ keepWhileOpen: onShiftsTab })
     const isAndroid = Platform.OS === "android"
     const { isLegacyIOS } = getIOSCapabilities()
@@ -53,7 +52,7 @@ export default function TabsLayout(): React.JSX.Element {
                 <NativeTabs.Trigger.Label>{t("tabSamfunnet")}</NativeTabs.Trigger.Label>
             </NativeTabs.Trigger>
 
-            <NativeTabs.Trigger name="skift" hidden={!showShiftsTab}>
+            <NativeTabs.Trigger name="skift-tab" hidden={!showShiftsTab}>
                 <NativeTabs.Trigger.Icon md="event_available" sf="calendar" />
                 <NativeTabs.Trigger.Label>{t("tabSkift")}</NativeTabs.Trigger.Label>
             </NativeTabs.Trigger>
