@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useSession } from "@/app/providers/SessionProvider"
 import {
     buildAnswerBatch,
@@ -18,6 +18,7 @@ export const useSaveWishAnswers = () => {
     const queryClient = useQueryClient()
     const [feedback, setFeedback] = useState<ShiftActionFeedback | null>(null)
 
+    const writing = useRef(false)
     const mutation = useMutation({
         mutationFn: (answers: Parameters<typeof repository.setWishes>[0]) =>
             repository.setWishes(answers),
@@ -30,7 +31,8 @@ export const useSaveWishAnswers = () => {
     const save = useCallback(
         async (shifts: readonly WishCalendarShift[], answer: WishAnswer): Promise<boolean> => {
             const batch = buildAnswerBatch(shifts, answer)
-            if (!batch) return false
+            if (!batch || writing.current) return false
+            writing.current = true
             setFeedback(null)
             try {
                 await mutation.mutateAsync(batch.answers)
@@ -39,6 +41,8 @@ export const useSaveWishAnswers = () => {
             } catch (error) {
                 setFeedback({ kind: "error", error })
                 return false
+            } finally {
+                writing.current = false
             }
         },
         [mutation.mutateAsync],

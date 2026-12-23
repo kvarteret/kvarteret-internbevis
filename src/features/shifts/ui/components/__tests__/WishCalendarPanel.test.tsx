@@ -263,11 +263,26 @@ describe("draft actions", () => {
         await save()
         expect(screen.getByText("✓ 1 skift oppdatert")).toBeTruthy()
     })
+    const doubleTap = (text: string) =>
+        act(async () => {
+            press(text)
+            press(text)
+        })
+    it("starts one snapshot and keeps one usable undo for rapid taps", async () => {
+        const adapter = mount()
+        await doubleTap("Vil gjerne")
+        expect(adapter.snapshot).toHaveBeenCalledTimes(1)
+        expect(adapter.save).toHaveBeenCalledTimes(1)
+        await doubleTap("Angre")
+        expect(adapter.save).toHaveBeenCalledTimes(2)
+        expect(adapter.save).toHaveBeenLastCalledWith([{ ...original, revision: saved.revision }])
+        expect(screen.queryByText("Angre")).toBeNull()
+    })
     it("retries the rejected choice on the same selection", async () => {
         const adapter = mount()
         adapter.save.mockRejectedValueOnce(new Error("offline"))
         await save()
-        await act(async () => press("Prøv igjen"))
+        await doubleTap("Prøv igjen")
         expect(adapter.save).toHaveBeenCalledTimes(2)
         expect(adapter.save).toHaveBeenLastCalledWith([
             { ...original, answer: "want", inherit: false },
