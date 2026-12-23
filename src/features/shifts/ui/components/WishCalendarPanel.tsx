@@ -120,7 +120,8 @@ const WishMonth = ({
                         <ScrollView
                             horizontal
                             testID="wish-scope-row"
-                            contentContainerClassName="gap-2"
+                            className="grow-0 shrink-0"
+                            contentContainerClassName="flex-row items-start gap-2"
                         >
                             {[...bars.entries(), ["all", t("shiftsWishAllBars")] as const].map(
                                 ([id, name]) => (

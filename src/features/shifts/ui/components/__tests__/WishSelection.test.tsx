@@ -36,6 +36,7 @@ const shift = (id: number, date: number, evening = false, bar = 1) => {
     const item = wishItemSchema.parse({
         shift_id: id,
         group_id: bar,
+        shift_number: evening ? 2 : 1,
         title: "Vakt",
         starts_at: day + (evening ? "T16:30:00+01:00" : "T11:30:00+01:00"),
         ends_at: day + (evening ? "T22:00:00+01:00" : "T17:00:00+01:00"),
@@ -313,4 +314,205 @@ it("keeps only the draft Shift in the preview when another Bar has an assignment
     expect(screen.queryByText("11:30")).toBeNull()
     expect(assignedDay().props.accessibilityLabel).not.toContain("du har skift")
     expect(screen.queryByTestId("wish-action-bar")).toBeNull()
+})
+
+it("groups named Monday and Tuesday shifts in two rows with both evening hours", () => {
+    mockView.shifts = [
+        { ...shift(11, 11), title: "Dag" },
+        { ...shift(12, 11, true), title: "Kveld" },
+        { ...shift(13, 12), title: "Dag" },
+        { ...shift(14, 12, true), title: "Kveld", ends_at: "2027-01-12T23:00:00+01:00" },
+    ]
+    render(<WishCalendarPanel />)
+    monday()
+    fireEvent.press(screen.getByLabelText(/^12. januar:/))
+    expect(screen.getAllByText("Vil gjerne")).toHaveLength(2)
+    const rows = wishTimes(mockView.shifts)
+    expect(rows.map(r => r.items.map(i => i.shift_id))).toEqual([
+        [11, 13],
+        [12, 14],
+    ])
+    expect(rows[1].time).toContain("22:00")
+    expect(rows[1].time).toContain("23:00")
+})
+it("keeps Bars separate with a changed start and a missing morning", () => {
+    const rows = wishTimes([
+        { ...shift(1, 11, true), title: "Kveld" },
+        { ...shift(2, 12, true), title: "Kveld", starts_at: "2027-01-12T17:30:00+01:00" },
+        { ...shift(3, 12, true, 2), title: "Kveld" },
+    ])
+    expect(rows.map(r => r.items.map(i => i.shift_id))).toEqual([[1, 2], [3]])
+})
+
+it("isolates unnumbered and duplicate slots, never regrouping them by title", () => {
+    const rows = wishTimes([
+        shift(1, 11),
+        shift(2, 11),
+        shift(3, 12),
+        { ...shift(4, 13), shift_number: null },
+        { ...shift(5, 14), shift_number: undefined },
+    ])
+    expect(rows.map(r => r.items.map(s => s.shift_id))).toEqual([[1], [2], [3], [4], [5]])
+})
+it("keeps a renamed evening in its slot and skips cancelled or ineligible dates", () => {
+    const rows = wishTimes([
+        shift(1, 11, true),
+        { ...shift(2, 12, true), title: "Late" },
+        { ...shift(3, 13, true), accepts_wishes: false },
+        shift(4, 14, true, 2),
+    ])
+    expect(rows.map(r => r.items.map(s => s.shift_id))).toEqual([[1, 2], [4]])
+    expect(rows[0].time).toContain("Late")
+})
+
+it("saves, undoes and clears exactly the two evening IDs in Alle", async () => {
+    mockView.shifts = [
+        shift(11, 11),
+        shift(12, 11, true),
+        { ...shift(14, 12, true), title: "Late", ends_at: "2027-01-12T23:00:00+01:00" },
+        shift(15, 12, true, 2),
+    ]
+    const draft = {
+        snapshot: jest.fn(async (ids: number[]) =>
+            ids.map(shift_id => ({ shift_id, revision: "a", answer: null, inherit: false })),
+        ),
+        save: jest.fn(async rows => rows),
+    }
+    render(<WishCalendarPanel draft={draft} />)
+    choose("Alle")
+    monday()
+    fireEvent.press(screen.getByLabelText(/^12. januar:/))
+    expect(screen.getByText(/2027-01-12 · Late · 16:30–23:00/)).toBeTruthy()
+    const press = async (label: string, index: number) =>
+        act(async () => {
+            fireEvent.press(screen.getAllByText(label)[index])
+        })
+    await press("Kan", 1)
+    expect(draft.snapshot).toHaveBeenCalledWith([12, 14])
+    await press("Angre", 0)
+    await press("Fjern svar", 1)
+    expect(
+        draft.save.mock.calls.map(([rows]) =>
+            rows.map((row: { shift_id: number }) => row.shift_id),
+        ),
+    ).toEqual([
+        [12, 14],
+        [12, 14],
+        [12, 14],
+    ])
+})
+
+const makeDraft = () => ({
+    snapshot: jest.fn(async (ids: number[]) =>
+        ids.map(shift_id => ({ shift_id, revision: "a", answer: null, inherit: false })),
+    ),
+    save: jest.fn(async rows => rows),
+})
+const pressButton = async (name: string | RegExp) =>
+    act(async () => {
+        fireEvent.press(screen.getByRole("button", { name }))
+    })
+
+it.each([
+    "missing",
+    "renumbered",
+    "conflict",
+    "expanded",
+])("rejects a failed row after reselecting dates (%s)", async change => {
+    mockView.shifts = [shift(11, 11), shift(18, 18)]
+    const draft = makeDraft()
+    draft.snapshot.mockRejectedValueOnce(Error("offline"))
+    const panel = render(<WishCalendarPanel draft={draft} />)
+    monday()
+    await pressButton(/, Kan$/)
+    expect(screen.getByText("Prøv igjen")).toBeTruthy()
+    if (change === "expanded") mockView.shifts = [...mockView.shifts, shift(25, 25)]
+    else if (change === "conflict") mockView.shifts = [...mockView.shifts, shift(19, 18)]
+    else
+        mockView.shifts = mockView.shifts.map(s => ({
+            ...s,
+            shift_number: change === "missing" ? undefined : 2,
+        }))
+    panel.rerender(<WishCalendarPanel draft={draft} />)
+    expect(screen.queryByTestId("wish-action-bar")).toBeNull()
+    monday()
+    expect(screen.getByTestId("wish-action-bar")).toBeTruthy()
+    expect(screen.queryByText("Prøv igjen")).toBeNull()
+    expect(draft.save).not.toHaveBeenCalled()
+})
+
+it("explains that identical unnumbered shifts on 18 and 19 January take separate answers", async () => {
+    mockView.shifts = [18, 19].map(day => ({ ...shift(day, day), shift_number: null }))
+    const draft = makeDraft()
+    render(<WishCalendarPanel draft={draft} />)
+    fireEvent.press(screen.getByLabelText(/^18\. januar:/))
+    fireEvent.press(screen.getByLabelText(/^19\. januar:/))
+    expect(screen.getByText("Svaret gjelder datoene på raden.")).toBeTruthy()
+    await pressButton(/18\. januar 2027, Kan$/)
+    await pressButton(/19\. januar 2027, Kan$/)
+    expect(draft.snapshot.mock.calls).toEqual([[[18]], [[19]]])
+})
+
+it("addresses individual dates and same-day conflicts by accessible name", async () => {
+    mockView.shifts = [shift(11, 11), shift(12, 11), shift(18, 18), shift(25, 25)].map(s => ({
+        ...s,
+        shift_number: null,
+    }))
+    const draft = makeDraft()
+    render(<WishCalendarPanel draft={draft} />)
+    monday()
+    await pressButton(/18\. januar 2027, Kan$/)
+    await pressButton(/25\. januar 2027, Fjern svar$/)
+    await pressButton(/11\. januar 2027, 2 av 2, Kan$/)
+    await pressButton(/11\. januar 2027, 1 av 2, Fjern svar$/)
+    expect(draft.snapshot.mock.calls).toEqual([[[18]], [[25]], [[12]], [[11]]])
+    expect(
+        draft.save.mock.calls.map(([rows]) =>
+            rows.map((s: WishCalendarShift) => [s.shift_id, s.answer]),
+        ),
+    ).toEqual([[[18, "can"]], [[25, null]], [[12, "can"]], [[11, null]]])
+})
+
+it("keeps January dates in their weekday columns and resets picks when switching Bars", async () => {
+    mockView.shifts = [
+        shift(11, 11),
+        shift(12, 11, true),
+        shift(13, 12),
+        { ...shift(14, 12, true), ends_at: "2027-01-12T23:00:00+01:00" },
+        { ...shift(15, 13, true), title: "Kveld onsdag" },
+        shift(21, 11, true, 2),
+        shift(22, 12, true, 2),
+    ].map(s => ({ ...s, group_name: s.group_id === 1 ? "Stjernesalen" : "Grøndahls" }))
+    const draft = makeDraft()
+    render(<WishCalendarPanel draft={draft} />)
+    for (const name of ["Stjernesalen", "Grøndahls", "Alle", "Stjernesalen", "Grøndahls"]) {
+        choose(name)
+        const strip = screen.getByTestId("wish-scope-row")
+        expect(strip.props.className).toContain("grow-0")
+        expect(strip.props.contentContainerClassName).toContain("items-start")
+        expect(screen.queryByTestId("wish-action-bar")).toBeNull()
+        const weeks = screen.getAllByTestId("wish-week-row")
+        for (const week of weeks) expect(week.props.className).toContain("min-h-12")
+        const week = within(weeks[2])
+        expect(
+            week.getAllByRole("button").map(b => b.props.accessibilityLabel.split(".")[0]),
+        ).toEqual(["11", "12", "13", "14", "15", "16", "17"])
+        for (const day of [11, 12, 13]) fireEvent.press(week.getByText(String(day)))
+        expect(
+            screen.getByText(name === "Grøndahls" ? "2 dager valgt" : "3 dager valgt"),
+        ).toBeTruthy()
+        if (name !== "Grøndahls") {
+            expect(screen.getByText("Svaret gjelder datoene på raden.")).toBeTruthy()
+            if (name === "Stjernesalen")
+                expect(screen.getByText("11, 12 · Ikke svart")).toBeTruthy()
+            const status = screen.getByText("11, 12, 13 · Ikke svart")
+            expect(status.parent?.props.className).not.toContain("flex-row")
+            expect(screen.getByText(/2027-01-13 · Kveld onsdag/)).toBeTruthy()
+        }
+        expect(screen.getAllByText("Kan")).toHaveLength(
+            name === "Grøndahls" ? 1 : name === "Alle" ? 3 : 2,
+        )
+    }
+    await pressButton(/Grøndahls.*11\. januar 2027, 12\. januar 2027, Kan$/)
+    expect(draft.snapshot).toHaveBeenCalledWith([21, 22])
 })

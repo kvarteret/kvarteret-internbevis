@@ -69,7 +69,7 @@ export const WishDayCell = ({
                 accessibilityState={{ selected }}
                 onPress={() => onPress(day)}
                 className={cn(
-                    "min-h-12 flex-1 items-center justify-center gap-1 py-0.5",
+                    "min-h-12 grow shrink-0 items-center justify-center gap-1 py-0.5",
                     !day.selectable &&
                         !day.assignments.length &&
                         (day.dots.length ? "opacity-60" : "opacity-40"),

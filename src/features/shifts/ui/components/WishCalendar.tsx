@@ -32,7 +32,11 @@ export const WishCalendar = ({
 }: WishCalendarProps): React.JSX.Element => (
     <Pressable accessible={false} onPress={onBlankPress} className="gap-1">
         {chunkWeeks(grid).map(week => (
-            <View key={week.key} testID="wish-week-row" className="flex-row gap-1">
+            <View
+                key={week.key}
+                testID="wish-week-row"
+                className="min-h-12 shrink-0 flex-row gap-1"
+            >
                 {week.cells.map((cell, index) =>
                     cell ? (
                         <WishDayCell

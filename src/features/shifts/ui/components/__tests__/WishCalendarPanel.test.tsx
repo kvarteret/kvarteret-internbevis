@@ -19,6 +19,7 @@ import { WishCalendarPanel } from "@/features/shifts/ui/components/WishCalendarP
 
 const shift = (id: number, day: string, overrides: Record<string, unknown> = {}) => ({
     shift_id: id,
+    shift_number: id % 2 ? 1 : 2,
     group_id: 1,
     group_name: "Stjerne",
     day,
