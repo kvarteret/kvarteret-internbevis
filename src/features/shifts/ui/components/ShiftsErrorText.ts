@@ -46,6 +46,9 @@ const valuesFor = (data: Record<string, unknown>, t: TFunction): Record<string, 
 // Why a place cannot be taken, or why an action was refused. Unknown codes get a plain
 // "not possible" so a new rule in Personal never shows as a blank line.
 export const describeRefusal = (refusal: ShiftsErrorBody, t: TFunction): string => {
+    if (refusal.code === "overlapping_shift" && refusal.data.absence === true) {
+        return t("shiftsCodeAbsenceApproval")
+    }
     // The other shift is in a week that is not published yet, so it is not in Mine.
     if (refusal.code === "overlapping_shift" && refusal.data.unpublished === true) {
         return t("shiftsCodeOverlappingUnpublished")

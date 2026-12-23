@@ -74,11 +74,11 @@ export const translations = {
             shiftsAnd: "og",
             shiftsAbsentMarked: "Du har meldt fravær.",
             shiftsAbsenceReport: "Kan ikke komme",
-            shiftsAbsencePrompt: "Si fra til lederne at du ikke kan komme?",
+            shiftsAbsencePrompt: "Registrere at du ikke kan komme?",
             shiftsAbsenceResponsible:
-                "Du står fortsatt på skiftet og har ansvaret for det til noen tar plassen din. Send også en melding til skiftlederen.",
+                "Du står fortsatt på skiftet og har ansvaret for det til noen tar plassen din. Kontakt personalansvarlig i baren der du skal jobbe, uten å oppgi grunn. Får du ikke svar, kontakt barleder.",
             shiftsAbsenceLate:
-                "Det er under ett døgn til skiftet. Send melding direkte til skiftlederen nå, så noen rekker å ta det. Du har ansvaret for skiftet til noen tar plassen din.",
+                "Det er under ett døgn til skiftet. Ta kontakt nå med personalansvarlig i baren der du skal jobbe, uten å oppgi grunn. Får du ikke svar, kontakt barleder. Du har ansvaret for skiftet til noen tar plassen din.",
             shiftsAbsenceConfirm: "Meld fravær",
             shiftsAbsenceWithdraw: "Angre fravær",
             shiftsQualifications: "Kvalifikasjoner",
@@ -93,7 +93,7 @@ export const translations = {
             shiftsNoticeTaken: "Du har tatt plassen.",
             shiftsNoticeRequested: "Du har spurt om skiftet. En leder bestemmer.",
             shiftsNoticeRequestWithdrawn: "Forespørselen er trukket.",
-            shiftsNoticeAbsenceReported: "Fraværet er meldt til lederne.",
+            shiftsNoticeAbsenceReported: "Fraværet er registrert. Ingen varsles automatisk.",
             shiftsNoticeAbsenceWithdrawn: "Fraværet er angret.",
             shiftsNoticeSaved: "Lagret.",
             shiftsCodeNotPermitted: "Du har ikke tilgang til dette.",
@@ -106,6 +106,8 @@ export const translations = {
             shiftsCodeShiftEnded: "Skiftet er over.",
             shiftsCodePlaceTaken: "Noen andre har tatt plassen.",
             shiftsCodeAlreadyOnShift: "Du står allerede på dette skiftet.",
+            shiftsCodeAbsenceApproval:
+                "Du har meldt fravær på et annet skift samtidig. En ansvarlig på ett av arbeidsstedene må godkjenne dette.",
             shiftsCodeOverlappingShift: "Du har et annet skift samtidig.",
             shiftsCodeOverlappingUnpublished:
                 "Du er satt opp på et annet skift samtidig, i en uke som ikke er publisert ennå.",
@@ -455,11 +457,11 @@ export const translations = {
             shiftsAnd: "and",
             shiftsAbsentMarked: "You have reported that you cannot come.",
             shiftsAbsenceReport: "Cannot come",
-            shiftsAbsencePrompt: "Tell the leaders you cannot come?",
+            shiftsAbsencePrompt: "Record that you cannot come?",
             shiftsAbsenceResponsible:
-                "You are still on the shift and responsible for it until someone takes your place. Also send a message to the shift leader.",
+                "You are still on the shift and responsible for it until someone takes your place. Contact the Personalansvarlig for this shift’s bar, without sharing your reason. If there’s no reply, contact the Bar leader.",
             shiftsAbsenceLate:
-                "The shift starts in less than a day. Message the shift leader directly now, so someone has time to take it. You are responsible for the shift until someone takes your place.",
+                "The shift starts in less than a day. Contact the Personalansvarlig for this shift’s bar now, without sharing your reason. If there’s no reply, contact the Bar leader. You are responsible for the shift until someone takes your place.",
             shiftsAbsenceConfirm: "Report absence",
             shiftsAbsenceWithdraw: "Undo absence",
             shiftsQualifications: "Qualifications",
@@ -474,7 +476,7 @@ export const translations = {
             shiftsNoticeTaken: "You have taken the place.",
             shiftsNoticeRequested: "You have asked for the shift. A leader decides.",
             shiftsNoticeRequestWithdrawn: "The request is withdrawn.",
-            shiftsNoticeAbsenceReported: "Your absence is reported to the leaders.",
+            shiftsNoticeAbsenceReported: "Absence recorded. No one is notified automatically.",
             shiftsNoticeAbsenceWithdrawn: "Your absence is undone.",
             shiftsNoticeSaved: "Saved.",
             shiftsCodeNotPermitted: "You do not have access to this.",
@@ -487,6 +489,8 @@ export const translations = {
             shiftsCodeShiftEnded: "The shift is over.",
             shiftsCodePlaceTaken: "Someone else has taken the place.",
             shiftsCodeAlreadyOnShift: "You are already on this shift.",
+            shiftsCodeAbsenceApproval:
+                "You reported an absence at this time. A planner at either workplace must approve this place.",
             shiftsCodeOverlappingShift: "You have another shift at the same time.",
             shiftsCodeOverlappingUnpublished:
                 "You are planned on another shift at the same time, in a week that is not published yet.",
