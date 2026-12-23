@@ -171,7 +171,19 @@ describe("WishCalendarPanel", () => {
     it("shows an earlier month dimmed, not selectable, with the answers and the read-only line", () => {
         mockCalendar.view = month(
             [shift(1, "2026-11-04", { past: true, accepts_wishes: false, answer: "want" })],
-            { month: "2026-11", mine: [{ day: "2026-11-04", groupId: 1, groupName: "Stjerne" }] },
+            {
+                month: "2026-11",
+                mine: [
+                    {
+                        placementId: 9,
+                        title: "Vakt",
+                        start: "2026-12-04T12:00:00Z",
+                        day: "2026-11-04",
+                        groupId: 1,
+                        groupName: "Stjerne",
+                    },
+                ],
+            },
         )
         render(<WishCalendarPanel />)
         expect(screen.getByText("Denne måneden kan ikke endres")).toBeTruthy()
@@ -219,7 +231,18 @@ it("a linked Week limits answers and placements to its Bar across the month boun
     expect(mockSelectMonth).toHaveBeenCalledWith("2026-12")
     mockCalendar.view = month(
         [shift(1, "2026-12-04"), shift(2, "2026-12-04", { group_id: 2 }), shift(3, "2026-12-11")],
-        { mine: [{ day: "2026-12-04", groupId: 2, groupName: "Sibling" }] },
+        {
+            mine: [
+                {
+                    placementId: 9,
+                    title: "Vakt",
+                    start: "2026-12-04T12:00:00Z",
+                    day: "2026-12-04",
+                    groupId: 2,
+                    groupName: "Sibling",
+                },
+            ],
+        },
     )
     panel.rerender(<WishCalendarPanel scope={scope} />)
     expect(screen.queryByTestId("wish-action-bar")).toBeNull()

@@ -7,7 +7,11 @@ import { Button } from "@/shared/ui/Button"
 import { Text } from "@/shared/ui/Text"
 import { TextField } from "@/shared/ui/TextField"
 
+export type MessageDraft = { message: string; focused: boolean }
+
 interface MessagePromptProps {
+    draft?: MessageDraft
+    onDraftChange?: (draft: MessageDraft) => void
     prompt: string
     // Shown under the prompt; "warning" when it matters more.
     note?: { text: string; tone: "info" | "warning" } | null
@@ -20,6 +24,8 @@ interface MessagePromptProps {
 
 // Inline confirmation step with an optional message to the leaders.
 export const MessagePrompt = ({
+    draft,
+    onDraftChange,
     prompt,
     note = null,
     confirmLabel,
@@ -29,7 +35,8 @@ export const MessagePrompt = ({
     onCancel,
 }: MessagePromptProps): React.JSX.Element => {
     const { t } = useTranslation()
-    const [message, setMessage] = useState("")
+    const [localMessage, setMessage] = useState("")
+    const message = draft?.message ?? localMessage
     return (
         <View className="gap-2 rounded-xl bg-surface-muted p-3">
             <Text className="text-sm">{prompt}</Text>
@@ -46,7 +53,13 @@ export const MessagePrompt = ({
             ) : null}
             <TextField
                 value={message}
-                onChangeText={setMessage}
+                autoFocus={draft?.focused}
+                onFocus={() => onDraftChange?.({ message, focused: true })}
+                onBlur={() => onDraftChange?.({ message, focused: false })}
+                onChangeText={text => {
+                    if (onDraftChange) onDraftChange({ message: text, focused: true })
+                    else setMessage(text)
+                }}
                 placeholder={t("shiftsMessagePlaceholder")}
                 maxLength={SHIFT_MESSAGE_MAX_LENGTH}
                 multiline

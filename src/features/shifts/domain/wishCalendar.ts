@@ -4,7 +4,7 @@ import type {
     WishAnswer,
     WishItem,
 } from "@/features/shifts/domain/shiftsSchemas"
-import { addDays, osloDayKey } from "@/features/shifts/domain/shiftsView"
+import { addDays, isUpcoming, osloDayKey } from "@/features/shifts/domain/shiftsView"
 
 // Pure logic for the wish calendar. Every date here is a "YYYY-MM-DD" Oslo date; no device
 // time zone is ever used for a day.
@@ -32,7 +32,14 @@ export interface WishCalendarView {
     months: { month: string }[]
     shifts: WishCalendarShift[]
     // Days with one of the volunteer's own placements.
-    mine: { day: string; groupId: number; groupName: string }[]
+    mine: {
+        placementId: number
+        title: string
+        start: string
+        day: string
+        groupId: number
+        groupName: string
+    }[]
 }
 
 export interface WishAnswerItem {
@@ -67,6 +74,8 @@ export const buildWishCalendarView = (args: {
     return {
         month: args.month,
         months: wishMonths(args.today),
+        // Personal scopes Wishes by Bar and Week, including eligible Trial Shifts
+        // after publication. An assignment alone cannot close other returned Shifts.
         shifts: args.wishes.map(wish => {
             const past = Date.parse(wish.starts_at) <= args.now.getTime()
             return {
@@ -83,12 +92,20 @@ export const buildWishCalendarView = (args: {
             }
         }),
         mine: args.placements
+            .filter(placement => isUpcoming(placement, args.now))
             .map(placement => ({
-                day: osloDayKey(placement.starts_at),
+                day: osloDayKey(placement.arrives_at ?? placement.starts_at),
+                start: placement.arrives_at ?? placement.starts_at,
+                title: placement.title,
+                placementId: placement.placement_id,
                 groupId: placement.group_id,
                 groupName: names.get(placement.group_id) ?? "",
             }))
-            .filter(own => own.day.startsWith(args.month)),
+            .filter(own => own.day.startsWith(args.month))
+            .sort(
+                (a, b) =>
+                    Date.parse(a.start) - Date.parse(b.start) || a.placementId - b.placementId,
+            ),
     }
 }
 
@@ -104,7 +121,7 @@ export interface WishDot {
     // 1-based place among the shifts of the same bar on the same day, by starts_at.
     position: number
     answer: WishAnswer | null
-    // Published week or past shift: shown with the stored answer, not selectable.
+    // Past draft shift: shown with the stored answer, not selectable.
     dimmed: boolean
 }
 
@@ -119,7 +136,7 @@ export interface WishDay {
     dots: WishDot[]
     selectable: boolean
     blockedReason: BlockedReason | null
-    hasOwnShift: boolean
+    assignments: WishCalendarView["mine"]
 }
 
 // A null cell pads the first week so the grid starts on a Monday.
@@ -155,7 +172,6 @@ export const buildMonthGrid = (view: WishCalendarView): GridCell[] => {
     const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()
     const firstWeekday = (new Date(Date.UTC(year, monthIndex, 1)).getUTCDay() + 6) % 7
     const cells: GridCell[] = Array.from({ length: firstWeekday }, () => null)
-    const ownDays = new Set(view.mine.map(own => own.day))
     const positions = shiftPositions(view.shifts)
 
     for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
@@ -167,19 +183,21 @@ export const buildMonthGrid = (view: WishCalendarView): GridCell[] => {
             date,
             dayNumber,
             weekdayIndex: (firstWeekday + dayNumber - 1) % 7,
-            dots: shifts.map(shift => ({
-                shiftId: shift.shift_id,
-                title: shift.title,
-                groupId: shift.group_id,
-                groupName: shift.group_name,
-                position: positions.get(shift.shift_id) ?? 1,
-                answer: shift.answer,
-                dimmed: !isSelectableShift(shift),
-            })),
+            dots: shifts
+                .filter(shift => shift.accepts_wishes || shift.past)
+                .map(shift => ({
+                    shiftId: shift.shift_id,
+                    title: shift.title,
+                    groupId: shift.group_id,
+                    groupName: shift.group_name,
+                    position: positions.get(shift.shift_id) ?? 1,
+                    answer: shift.answer,
+                    dimmed: !isSelectableShift(shift),
+                })),
             selectable,
             blockedReason:
                 shifts.length === 0 || selectable ? null : hasUpcoming ? "published" : "past",
-            hasOwnShift: ownDays.has(date),
+            assignments: view.mine.filter(own => own.day === date),
         })
     }
     return cells
@@ -407,10 +425,11 @@ export interface DayWords {
 export const describeDay = (day: WishDay, words: DayWords): string => {
     const head = `${day.dayNumber}. ${words.monthName}`
     const parts = day.dots.map(dot => `${dot.title} ${words.answers[dot.answer ?? "none"]}`)
-    if (parts.length === 0 && !day.hasOwnShift) parts.push(words.noShifts)
+    if (parts.length === 0 && !day.assignments.length && !day.blockedReason)
+        parts.push(words.noShifts)
     if (day.blockedReason === "published") parts.push(words.published)
     if (day.blockedReason === "past") parts.push(words.past)
-    if (day.hasOwnShift) parts.push(words.ownShift)
+    if (day.assignments.length) parts.push(words.ownShift)
     return `${head}: ${parts.join(", ")}`
 }
 

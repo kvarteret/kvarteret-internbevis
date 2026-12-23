@@ -4,6 +4,7 @@ import { GRID_WEEK_ROWS, type GridCell, type WishDay } from "@/features/shifts/d
 import { WishDayCell } from "@/features/shifts/ui/components/WishDayCell"
 
 interface WishCalendarProps {
+    onAssignment?: (placementId: number) => void
     grid: readonly GridCell[]
     selected: ReadonlySet<string>
     ringedShiftIds: ReadonlySet<number>
@@ -21,6 +22,7 @@ const chunkWeeks = (grid: readonly GridCell[]): { key: string; cells: GridCell[]
     })
 
 export const WishCalendar = ({
+    onAssignment,
     grid,
     selected,
     ringedShiftIds,
@@ -36,6 +38,7 @@ export const WishCalendar = ({
                         <WishDayCell
                             key={cell.date}
                             day={cell}
+                            onAssignment={onAssignment}
                             label={labelFor(cell)}
                             selected={selected.has(cell.date)}
                             ringedShiftIds={ringedShiftIds}

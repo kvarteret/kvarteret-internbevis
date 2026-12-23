@@ -1,11 +1,14 @@
 import type React from "react"
+import { useTranslation } from "react-i18next"
 import { Pressable, View } from "react-native"
+import { osloClock } from "@/features/shifts/domain/shiftsView"
 import type { WishDay } from "@/features/shifts/domain/wishCalendar"
 import { WishDot } from "@/features/shifts/ui/components/WishDot"
 import { Text } from "@/shared/ui/Text"
 import { cn } from "@/shared/utils/cn"
 
 interface WishDayCellProps {
+    onAssignment?: (placementId: number) => void
     day: WishDay
     label: string
     selected: boolean
@@ -16,12 +19,14 @@ interface WishDayCellProps {
 // 48 points tall (at least 44), growing with text. Empty days can dismiss a saved selection; dimmed days
 // (published week, past) stay pressable so a tap can say why they cannot be changed.
 export const WishDayCell = ({
+    onAssignment,
     day,
     label,
     selected,
     ringedShiftIds,
     onPress,
 }: WishDayCellProps): React.JSX.Element => {
+    const { t } = useTranslation()
     const content = (
         <>
             <Text className="text-sm">{day.dayNumber}</Text>
@@ -47,42 +52,57 @@ export const WishDayCell = ({
             )}
         </>
     )
-    const box = "min-h-12 flex-1 items-center justify-center gap-1 rounded-xl border-2 py-0.5"
-
-    if (day.dots.length === 0) {
-        return (
+    return (
+        <View
+            className={cn(
+                "flex-1 rounded-xl border-2",
+                selected
+                    ? "border-text-primary bg-surface"
+                    : day.assignments.length
+                      ? "border-tab-active"
+                      : "border-transparent",
+            )}
+        >
             <Pressable
-                onPress={() => onPress(day)}
-                accessible
+                accessibilityRole="button"
                 accessibilityLabel={label}
+                accessibilityState={{ selected }}
+                onPress={() => onPress(day)}
                 className={cn(
-                    box,
-                    // Your own shift in a week with nothing to answer: framed, not greyed out.
-                    day.hasOwnShift ? "border-tab-active" : "border-transparent opacity-40",
+                    "min-h-12 flex-1 items-center justify-center gap-1 py-0.5",
+                    !day.selectable &&
+                        !day.assignments.length &&
+                        (day.dots.length ? "opacity-60" : "opacity-40"),
                 )}
             >
                 {content}
             </Pressable>
-        )
-    }
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            onPress={() => onPress(day)}
-            className={cn(
-                box,
-                // A day with one of your shifts has a maroon frame; selecting it shows the black one.
-                selected
-                    ? "border-text-primary bg-surface"
-                    : day.hasOwnShift
-                      ? "border-tab-active"
-                      : "border-transparent",
-                !day.selectable && "opacity-60",
-            )}
-        >
-            {content}
-        </Pressable>
+            {day.assignments.map(own => {
+                const time = osloClock(own.start)
+                return (
+                    <Pressable
+                        key={own.placementId}
+                        accessibilityRole="link"
+                        accessibilityLabel={[
+                            t("shiftsTabMine"),
+                            day.date,
+                            time,
+                            own.groupName,
+                            own.title,
+                        ].join(", ")}
+                        onPress={() => onAssignment?.(own.placementId)}
+                        className="min-h-11 items-center justify-center"
+                    >
+                        <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            className="text-xs font-semibold underline"
+                        >
+                            {time}
+                        </Text>
+                    </Pressable>
+                )
+            })}
+        </View>
     )
 }
