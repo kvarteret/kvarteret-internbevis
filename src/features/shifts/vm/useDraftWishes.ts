@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { WishAnswer, WishCalendarShift } from "@/features/shifts/domain/wishCalendar"
 
+import { wishTimes } from "@/features/shifts/domain/wishTimes"
+
 type State = { shift_id: number; answer: WishAnswer | null; inherit: boolean; revision: string }
 
 // Never fall back to a legacy write after a failed revision check.
@@ -12,7 +14,7 @@ export interface DraftWishes {
 type Scope = number | "all" | null
 
 type Undo = { scope: Scope; rows: State[]; expires: number }
-type Choice = { items: WishCalendarShift[]; answer: WishAnswer | null }
+type Choice = { key: string; items: WishCalendarShift[]; answer: WishAnswer | null }
 type Operation =
     | { status: "idle" }
     | { status: "saving"; undo?: Undo }
@@ -146,16 +148,22 @@ export function useDraftWishes(
     }
     const choice =
         operation.status === "failed" && operation.scope === scope ? operation.choice : undefined
-    const canRetry = choice?.items.every(item =>
-        selected.some(
-            s =>
-                s.shift_id === item.shift_id &&
-                s.answer === item.answer &&
-                s.starts_at === item.starts_at &&
-                s.ends_at === item.ends_at &&
-                s.group_id === item.group_id,
-        ),
-    )
+    const row = choice && wishTimes(selected).find(candidate => candidate.key === choice.key)
+    const canRetry =
+        choice &&
+        row &&
+        row.items.length === choice.items.length &&
+        choice.items.every((item, index) => {
+            const current = row.items[index]
+            return (
+                current.shift_id === item.shift_id &&
+                current.shift_number === item.shift_number &&
+                current.answer === item.answer &&
+                current.starts_at === item.starts_at &&
+                current.ends_at === item.ends_at &&
+                current.group_id === item.group_id
+            )
+        })
     return {
         legacySaved: () => {
             savedSelection.current = selected
@@ -177,8 +185,8 @@ export function useDraftWishes(
         failed: operation.status === "failed" || operation.status === "unresolved",
         undo: !pending && visible ? () => void change() : undefined,
         save: draft
-            ? (items: WishCalendarShift[], answer: WishAnswer | null) =>
-                  void change({ items, answer })
+            ? (items: WishCalendarShift[], answer: WishAnswer | null, key: string) =>
+                  void change({ items, answer, key })
             : undefined,
     }
 }

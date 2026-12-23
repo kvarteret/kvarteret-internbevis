@@ -102,6 +102,7 @@ export type PlaceCheck = z.infer<typeof placeCheckSchema>
 
 // A shift in a draft week of the volunteer's own bars, with their answer.
 export const wishItemSchema = z.object({
+    shift_number: z.number().int().positive().max(32767).nullish(),
     shift_id: z.number().int(),
     group_id: z.number().int(),
     title: z.string(),

@@ -16,13 +16,19 @@ export const WishActionBar = ({
 }: {
     saving?: boolean
     canClear: boolean
-    save?: (items: WishCalendarShift[], answer: WishAnswer | null) => void
+    save?: (items: WishCalendarShift[], answer: WishAnswer | null, key: string) => void
     pending: boolean
     shifts: readonly WishCalendarShift[]
     dayCount: number
     allBars: boolean
 }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
+    const date = new Intl.DateTimeFormat(i18n.language === "en" ? "en-GB" : "nb-NO", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Europe/Oslo",
+    })
     const labels = {
         want: t("shiftsWishVil"),
         can: t("shiftsWishPossible"),
@@ -35,6 +41,23 @@ export const WishActionBar = ({
         can: "border-state-caution",
         cannot: "border-state-danger",
     }
+    const rows = wishTimes(shifts).map(row => {
+        const { items, time } = row
+        const first = items[0]
+        const description = [
+            first.shift_number ? t("shiftsWishPosition", { n: first.shift_number }) : null,
+            time.includes("\n") ? null : first.title,
+            time,
+        ]
+            .filter(Boolean)
+            .join(" · ")
+        const title = [first.group_name || first.group_id, description].join(" · ")
+        const dates = items.map(item => date.format(new Date(item.starts_at)))
+        const context = time.includes("\n")
+            ? items.reduce((label, item, i) => label.replace(item.day, dates[i]), title)
+            : [title, ...dates].join(", ")
+        return { ...row, description, title, context }
+    })
     return (
         <View testID="wish-action-bar" className="gap-1">
             <View className="flex-row items-center justify-between">
@@ -55,15 +78,28 @@ export const WishActionBar = ({
                 </Text>
             ) : null}
             {!save ? <Text className="text-text-secondary">{t("shiftsWishPreview")}</Text> : null}
-            {wishTimes(shifts).map(({ key, items, time, answer }) => {
-                const first = items[0]
-                const title = [first.group_name || first.group_id, first.title, time].join(" · ")
+            {rows.map(({ key, items, description, title, answer, context }) => {
+                const matches = rows.filter(row => row.context === context)
+                const label =
+                    matches.length === 1
+                        ? context
+                        : [
+                              context,
+                              t("shiftsWishOrdinal", {
+                                  index: matches.findIndex(row => row.key === key) + 1,
+                                  total: matches.length,
+                              }),
+                          ].join(", ")
                 return (
                     <View key={key} className="gap-1 rounded-xl border border-border p-1.5">
-                        <View className="flex-row flex-wrap justify-between gap-x-2">
-                            <Text className="font-semibold">
-                                {allBars ? title : [first.title, time].join(" · ")}
-                            </Text>
+                        <View
+                            className={
+                                description.includes("\n")
+                                    ? "shrink-0 gap-1"
+                                    : "shrink-0 flex-row flex-wrap justify-between gap-x-2"
+                            }
+                        >
+                            <Text className="font-semibold">{allBars ? title : description}</Text>
                             <Text>
                                 {items.map(item => Number(item.day.slice(-2))).join(", ")} ·{" "}
                                 {labels[answer ?? "blank"]}
@@ -74,7 +110,7 @@ export const WishActionBar = ({
                                 <Pressable
                                     key={value}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`${title}, ${labels[value]}`}
+                                    accessibilityLabel={`${label}, ${labels[value]}`}
                                     accessibilityState={{
                                         disabled: !save || pending,
                                         selected: answer === value,
@@ -86,6 +122,7 @@ export const WishActionBar = ({
                                                   save(
                                                       items,
                                                       canClear && answer === value ? null : value,
+                                                      key,
                                                   )
                                             : undefined
                                     }
@@ -101,7 +138,8 @@ export const WishActionBar = ({
                                 <Pressable
                                     accessibilityRole="button"
                                     disabled={pending}
-                                    onPress={() => save(items, null)}
+                                    accessibilityLabel={`${label}, ${t("shiftsWishClear")}`}
+                                    onPress={() => save(items, null, key)}
                                 >
                                     <Text>{t("shiftsWishClear")}</Text>
                                 </Pressable>

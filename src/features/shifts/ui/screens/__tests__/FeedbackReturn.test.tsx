@@ -56,6 +56,7 @@ const mockView = buildWishCalendarView({
     placements: [],
     wishes: [11, 18, 25].map(day => ({
         shift_id: day,
+        shift_number: 1,
         group_id: 7,
         title: "Vakt",
         answer: null,

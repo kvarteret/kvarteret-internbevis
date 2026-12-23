@@ -12,6 +12,7 @@ import { addDays, isUpcoming, osloDayKey } from "@/features/shifts/domain/shifts
 export type { WishAnswer }
 
 export interface WishCalendarShift {
+    shift_number?: number | null
     shift_id: number
     group_id: number
     group_name: string
@@ -80,6 +81,7 @@ export const buildWishCalendarView = (args: {
             const past = Date.parse(wish.starts_at) <= args.now.getTime()
             return {
                 shift_id: wish.shift_id,
+                shift_number: wish.shift_number,
                 group_id: wish.group_id,
                 group_name: names.get(wish.group_id) ?? "",
                 title: wish.title,
@@ -150,8 +152,7 @@ const parseMonth = (month: string): { year: number; monthIndex: number } => ({
 const byStart = (a: WishCalendarShift, b: WishCalendarShift): number =>
     Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.shift_id - b.shift_id
 
-// The place of each shift among the shifts of its own bar on its own day (1, 2, ...), in the
-// order of starts_at. This is what "1. skift" means; the shift's title plays no part.
+// Legacy dots retain their display order only. Answer rows use persisted numbers exclusively.
 export const shiftPositions = (shifts: readonly WishCalendarShift[]): Map<number, number> => {
     const seen = new Map<string, number>()
     const positions = new Map<number, number>()
@@ -159,7 +160,7 @@ export const shiftPositions = (shifts: readonly WishCalendarShift[]): Map<number
         const slot = `${shift.day}|${shift.group_id}`
         const position = (seen.get(slot) ?? 0) + 1
         seen.set(slot, position)
-        positions.set(shift.shift_id, position)
+        positions.set(shift.shift_id, shift.shift_number ?? position)
     }
     return positions
 }
@@ -275,17 +276,20 @@ export const buildScopeOptions = (
     words: ScopeWords,
 ): ScopeOption[] => {
     const positions = shiftPositions(shifts)
-    const bars = new Map<number, { name: string; max: number }>()
+    const bars = new Map<number, { name: string; numbers: Set<number> }>()
     for (const shift of shifts) {
-        const bar = bars.get(shift.group_id) ?? { name: shift.group_name, max: 0 }
-        bar.max = Math.max(bar.max, positions.get(shift.shift_id) ?? 1)
+        const bar = bars.get(shift.group_id) ?? {
+            name: shift.group_name,
+            numbers: new Set<number>(),
+        }
+        bar.numbers.add(positions.get(shift.shift_id) ?? 1)
         bars.set(shift.group_id, bar)
     }
     const options: ScopeOption[] = []
     const single = bars.size === 1
     for (const [groupId, bar] of bars) {
-        if (bar.max > 1) {
-            for (let n = 1; n <= bar.max; n++) {
+        if (bar.numbers.size > 1 || !bar.numbers.has(1)) {
+            for (const n of [...bar.numbers].sort((a, b) => a - b)) {
                 options.push({
                     key: `${groupId}:${n}`,
                     groupId,

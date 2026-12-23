@@ -48,6 +48,7 @@ export const useWishSelection = (view: WishCalendarView) => {
         bar,
         scoped.shifts.map(s => [
             s.shift_id,
+            s.shift_number,
             s.starts_at,
             s.ends_at,
             s.group_id,
