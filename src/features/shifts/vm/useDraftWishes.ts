@@ -62,6 +62,12 @@ export function useDraftWishes(
             setOperation(state => (state.status === "unresolved" ? { status: "idle" } : state))
     }
     const pending = operation.status === "saving" || operation.status === "unresolved"
+    // Claim the write before a second tap can see the same render. Release once the
+    // outcome (including any new undo revisions) has reached the controls.
+    const writing = useRef(false)
+    useLayoutEffect(() => {
+        if (operation.status !== "saving") writing.current = false
+    }, [operation])
     const visible =
         current(previous)?.scope === scope &&
         previous?.rows.every(row =>
@@ -71,9 +77,10 @@ export function useDraftWishes(
         )
     const savedSelection = useRef<WishCalendarShift[] | null>(null)
     const change = async (selection?: Choice) => {
-        if (!draft || pending || active.current !== view) return
+        if (!draft || pending || writing.current || active.current !== view) return
         const undo = current(previous)
         if (!selection && (!visible || !undo)) return
+        writing.current = true
         setOperation({ status: "saving", undo })
         let request: State[] | undefined
         try {
