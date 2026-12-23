@@ -41,7 +41,10 @@ import { render } from "@testing-library/react-native"
 import { consumePendingRoute, setPendingRoute } from "@/app/navigation/pendingRoute"
 import { LoginScreen } from "@/features/auth/ui/screens/LoginScreen"
 
-const dayLink = { pathname: "/(tabs)/skift", params: { tab: "open", bar: "7", dag: "2026-12-08" } }
+const dayLink = {
+    pathname: "/(tabs)/skift-tab",
+    params: { tab: "open", bar: "7", dag: "2026-12-08" },
+}
 
 describe("LoginScreen, after sign-in", () => {
     beforeEach(() => {

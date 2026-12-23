@@ -74,8 +74,9 @@ jest.mock("@/features/shifts/ui/screens/PlaceDetailScreen", () => ({
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native"
 import { consumePendingRoute } from "@/app/navigation/pendingRoute"
-import SkiftTabRoute from "@/routes/(tabs)/skift"
+import SkiftTabRoute from "@/routes/(tabs)/skift-tab"
 import ShiftPlaceRoute from "@/routes/shift/[placeId]"
+import SkiftLink from "@/routes/skift"
 
 describe("taking or asking for a place", () => {
     beforeEach(() => {
@@ -88,11 +89,11 @@ describe("taking or asking for a place", () => {
     it("sends a signed-out person to the login and keeps a leader's day link", () => {
         mockSession.value = { user: null, isAnonymous: false }
         mockParams.value = { tab: "open", bar: "7", dag: "2026-12-08" }
-        render(<SkiftTabRoute />)
+        render(<SkiftLink />)
 
         expect(screen.getByText("redirect:/login")).toBeTruthy()
         expect(consumePendingRoute()).toEqual({
-            pathname: "/(tabs)/skift",
+            pathname: "/(tabs)/skift-tab",
             params: { tab: "open", bar: "7", dag: "2026-12-08" },
         })
     })
@@ -100,7 +101,7 @@ describe("taking or asking for a place", () => {
     it("keeps an anonymous visitor on the front page", () => {
         mockSession.value = { user: null, isAnonymous: true }
         mockParams.value = { tab: "open", bar: "7", dag: "2026-12-08" }
-        render(<SkiftTabRoute />)
+        render(<SkiftLink />)
 
         expect(screen.getByText("redirect:/(tabs)/kvarteret")).toBeTruthy()
         expect(consumePendingRoute()).toBeNull()
@@ -113,7 +114,7 @@ describe("taking or asking for a place", () => {
         mockDone.call?.("taken")
 
         expect(mockDismissTo).toHaveBeenCalledWith({
-            pathname: "/(tabs)/skift",
+            pathname: "/(tabs)/skift-tab",
             params: { tab: "mine", notice: "taken" },
         })
     })
@@ -125,7 +126,7 @@ describe("taking or asking for a place", () => {
         mockDone.call?.("requested")
 
         expect(mockDismissTo).toHaveBeenCalledWith({
-            pathname: "/(tabs)/skift",
+            pathname: "/(tabs)/skift-tab",
             params: { tab: "open", notice: "requested" },
         })
     })

@@ -46,7 +46,7 @@ jest.mock("@/features/shifts/vm/useWishCalendar", () => ({
 
 import { fireEvent, render, screen } from "@testing-library/react-native"
 import { buildWishCalendarView } from "@/features/shifts/domain/wishCalendar"
-import SkiftTabRoute from "@/routes/(tabs)/skift"
+import SkiftTabRoute from "@/routes/(tabs)/skift-tab"
 
 const mockView = buildWishCalendarView({
     month: "2027-01",

@@ -2,9 +2,9 @@ import { consumePendingRoute, setPendingRoute } from "@/app/navigation/pendingRo
 
 describe("pendingRoute", () => {
     it("gives the kept link once", () => {
-        setPendingRoute({ pathname: "/(tabs)/skift", params: { tab: "open" } })
+        setPendingRoute({ pathname: "/(tabs)/skift-tab", params: { tab: "open" } })
         expect(consumePendingRoute()).toEqual({
-            pathname: "/(tabs)/skift",
+            pathname: "/(tabs)/skift-tab",
             params: { tab: "open" },
         })
         expect(consumePendingRoute()).toBeNull()
