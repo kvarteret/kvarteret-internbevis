@@ -20,7 +20,7 @@ jest.mock("@/shared/theme/use-theme-runtime-colors", () => ({
 }))
 jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
     useShiftGroups: () => ({ data: [{ group_id: 7, name: "Stjernesalen" }] }),
-    usePlacements: () => ({
+    useEntryPlacements: () => ({
         data:
             mockUser === 1
                 ? [{ starts_at: "2027-01-01T16:00:00Z", ends_at: "2027-01-01T20:00:00Z" }]

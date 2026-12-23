@@ -1,9 +1,11 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+import { AppState } from "react-native"
 import { useSession } from "@/app/providers/SessionProvider"
 import type { ShiftsRepository } from "@/features/shifts/data/shiftsRepository"
 import { isShiftsApiError } from "@/features/shifts/domain/shiftsError"
 import type { FreePlace } from "@/features/shifts/domain/shiftsSchemas"
-import { osloDayKey } from "@/features/shifts/domain/shiftsView"
+import { isUpcoming, osloDayKey } from "@/features/shifts/domain/shiftsView"
 import { buildWishCalendarView, type WishCalendarView } from "@/features/shifts/domain/wishCalendar"
 import { useShiftsRepository } from "@/features/shifts/vm/useShiftsRepository"
 
@@ -43,15 +45,51 @@ export const useShiftGroups = () => {
     })
 }
 
-export const usePlacements = (wanted = true) => {
+export const usePlacements = (wanted = true, checkAccess = false) => {
     const { userId, enabled, repository } = useShiftsQueryBase()
     return useQuery({
         queryKey: shiftsKeys.mine(userId),
         queryFn: () => repository.listPlacements(),
         enabled: enabled && wanted,
-        staleTime: 15_000,
+        staleTime: checkAccess ? 0 : 15_000,
+        refetchInterval: query =>
+            checkAccess &&
+            query.state.status === "success" &&
+            query.state.data?.some(item => isUpcoming(item, new Date()))
+                ? 15_000
+                : false,
         retry: retryOnlyTransient,
     })
+}
+
+// Only the screen checks an open grant. Enable a stale observer on each
+// limited entry, including a change from Group access on a mounted screen.
+export const useEntryPlacements = (groupCount: number | undefined) => {
+    // Wait for Groups before starting the read. Switching observers after a failed
+    // speculative read would silently retry past the normal retry limit.
+    const limited = groupCount === 0
+    const [accessActive, setAccessActive] = useState(false)
+    const placements = usePlacements(
+        groupCount !== undefined && (!limited || accessActive),
+        limited,
+    )
+    const { refetch } = placements
+    useEffect(() => {
+        if (!limited) {
+            setAccessActive(false)
+            return
+        }
+        setAccessActive(
+            AppState.currentState !== "background" && AppState.currentState !== "inactive",
+        )
+        const subscription = AppState.addEventListener("change", state => {
+            setAccessActive(state === "active")
+            if (state === "active") void refetch()
+        })
+        return () => subscription.remove()
+    }, [limited, refetch])
+
+    return { ...placements, waitingForAccess: limited && (!accessActive || placements.isPaused) }
 }
 
 export const useFreePlaces = () => {

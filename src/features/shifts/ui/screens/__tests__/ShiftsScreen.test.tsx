@@ -40,7 +40,7 @@ const mockPlacements = {
 const mockGroups = { value: [] as unknown[] }
 jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
     useShiftGroups: () => ({ isPending: false, isError: false, data: mockGroups.value }),
-    usePlacements: () => ({
+    useEntryPlacements: () => ({
         data: mockPlacements.value,
         isPending: false,
         isFetching: mockPlacements.fetching,

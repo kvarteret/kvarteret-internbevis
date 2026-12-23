@@ -165,3 +165,16 @@ it("shows Skift for a helper until their last published placement is withdrawn",
     })
     await waitFor(() => expect(result.current).toBe(false))
 })
+
+it("rechecks fresh helper access on foreground away from the tab", async () => {
+    const spy = jest.spyOn(AppState, "addEventListener").mockReturnValue({ remove: jest.fn() })
+    mockListGroups.mockResolvedValue([])
+    mockListPlacements.mockResolvedValue([{ ends_at: "2999-01-01T02:00:00Z" }])
+    const { result } = setup()
+    await waitFor(() => expect(result.current).toBe(true))
+    mockListPlacements.mockResolvedValue([])
+    const change = spy.mock.calls.filter(([event]) => event === "change").at(-1)?.[1]
+    act(() => change?.("active"))
+    await waitFor(() => expect(result.current).toBe(false))
+    spy.mockRestore()
+})

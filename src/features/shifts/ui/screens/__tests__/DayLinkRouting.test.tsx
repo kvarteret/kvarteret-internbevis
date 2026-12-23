@@ -40,7 +40,7 @@ const mockPlace = (id: number, title: string, group: number, day: string) => ({
 })
 jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
     useShiftGroups: () => ({ data: [{ group_id: 7, name: "Stjernesalen" }] }),
-    usePlacements: () => ({ data: [] }),
+    useEntryPlacements: () => ({ data: [] }),
     useFreePlaces: () => ({
         data: [
             mockPlace(1, "Fredagsskift", 7, "2999-01-15"),

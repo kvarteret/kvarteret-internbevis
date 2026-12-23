@@ -87,8 +87,10 @@ it("keeps a targeted calendar and a later manual choice through failed and recov
 it("hides cached limited Mine on failure and checks access again on retry", async () => {
     enter(current(), [], "open", true)
     const retry = await screen.findByText("Prøv igjen")
+    expect(mockListPlacements).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole("tab")).toBeNull()
     fireEvent.press(retry)
     expect(await screen.findByText("Ingen av barene dine bruker Skiftlista ennå.")).toBeTruthy()
+    expect(mockListPlacements).toHaveBeenCalledTimes(3)
     expect(screen.queryByRole("tab")).toBeNull()
 })

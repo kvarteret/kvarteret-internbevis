@@ -50,11 +50,12 @@ export const useShiftsTabVisible = ({ keepWhileOpen = false } = {}): boolean => 
         const subscription = AppState.addEventListener("change", state => {
             if (state !== "active") return
             void queryClient.refetchQueries({ queryKey: shiftsKeys.groups(userId), stale: true })
-            if (groupCount === 0)
-                void queryClient.refetchQueries({ queryKey: shiftsKeys.mine(userId), stale: true })
+            // The open screen owns foreground validation during a visit.
+            if (groupCount === 0 && !keepWhileOpen)
+                void queryClient.refetchQueries({ queryKey: shiftsKeys.mine(userId) })
         })
         return () => subscription.remove()
-    }, [groupCount, queryClient, userId])
+    }, [groupCount, keepWhileOpen, queryClient, userId])
 
     // Someone already on the tab keeps it until they leave, so it never vanishes under them.
     return (

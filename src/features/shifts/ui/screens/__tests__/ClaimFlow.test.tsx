@@ -42,7 +42,7 @@ jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
         isError: false,
         data: [{ group_id: 7, name: "Stjernesalen" }],
     }),
-    usePlacements: () => ({ data: [] }),
+    useEntryPlacements: () => ({ data: [] }),
 }))
 jest.mock("@/features/shifts/ui/components/OpenShiftsList", () => {
     const { Text } = require("react-native")
