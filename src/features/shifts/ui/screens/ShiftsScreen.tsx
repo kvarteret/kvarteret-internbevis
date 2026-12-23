@@ -17,7 +17,7 @@ import { OpenShiftsList } from "@/features/shifts/ui/components/OpenShiftsList"
 import { describeShiftsError } from "@/features/shifts/ui/components/ShiftsErrorText"
 import { ShiftsStateMessage } from "@/features/shifts/ui/components/ShiftsStateMessage"
 import { WishCalendarPanel } from "@/features/shifts/ui/components/WishCalendarPanel"
-import { usePlacements, useShiftGroups } from "@/features/shifts/vm/useShiftsQueries"
+import { useEntryPlacements, useShiftGroups } from "@/features/shifts/vm/useShiftsQueries"
 import { useUpcomingPlacements } from "@/features/shifts/vm/useUpcomingPlacements"
 import { DashboardShellLayout } from "@/shared/ui/DashboardShellLayout"
 import { Text } from "@/shared/ui/Text"
@@ -68,14 +68,16 @@ export const ShiftsScreen = ({
         if (link) setSelected("open")
     }, [requestedDayLink])
     // Shared with the Mine tab, so the count costs no extra request.
-    const placements = usePlacements()
+    const limited = groups.data?.length === 0
+    const placements = useEntryPlacements(groups.data?.length)
     const now = new Date()
     const upcoming = useUpcomingPlacements(placements.data)?.length
-    const limited = groups.data?.length === 0
     // A cached success can still be awaiting the entry read. Only the first
     // automatic choice waits. Later refreshes must leave the active tab alone.
     const needsPlacements = limited || !choice
-    const waitingForEntry = needsPlacements && (placements.isPending || placements.isFetching)
+    const waitingForEntry =
+        needsPlacements &&
+        (placements.isPending || placements.isFetching || placements.waitingForAccess)
     const entryError = groups.isError
         ? groups
         : needsPlacements && placements.isError
